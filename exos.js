@@ -27,7 +27,7 @@ const lin=(a,b)=>poly([a,b]);
 const p=n=>n<0?'('+neg(n)+')':String(n);
 /* lecture des réponses */
 function parseNum(s){
-  s=String(s||'').trim().replace(/\s/g,'').replace(/−/g,'-').replace(/,/g,'.').replace(/[×x*]10\^?\(?(-?\d+)\)?/i,'e$1').replace(/⁻/g,'-');
+  s=String(s||'').trim().replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g,m=>'^'+m.split('').map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)<0?'-':'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')).replace(/\s/g,'').replace(/−/g,'-').replace(/,/g,'.').replace(/[×x*]10\^?\(?(-?\d+)\)?/i,'e$1').replace(/⁻/g,'-');
   if(!s)return NaN;
   const m=s.match(/^(-?[\d.]+(?:e[+-]?\d+)?)\/(-?[\d.]+)$/i);if(m)return parseFloat(m[1])/parseFloat(m[2]);
   return /^-?[\d.]+(e[+-]?\d+)?$/i.test(s)?parseFloat(s):NaN}
@@ -63,7 +63,7 @@ G['maths-01']=[
    indice:'Calcule le membre de gauche pour cette valeur de x, puis regarde si l’inégalité est vraie.',
    correction:L([`Pour x = ${k} : ${a}×${p(k)} + ${p(b)} = ${v}`,`${v} ${s} ${c} est ${ok?'vrai':'faux'}, donc ${k} ${ok?'est':'n’est pas'} solution.`]),
    check:qcm(['Oui','Non'],ok?'Oui':'Non')}},
- d=>{const items=[['2x + 3 = 7','Une équation du premier degré'],['x² − 4 = 0','Une équation du second degré'],['3x − 1 < 5','Une inéquation du premier degré'],['(x − 1)(x + 2) = 0','Une équation produit'],['x² + x ≥ 2','Une inéquation du second degré'],['5x = 2x + 9','Une équation du premier degré']];
+ d=>{const items=[['2x + 3 = 7','Une équation du premier degré'],['x² − 4 = 0','Une équation du second degré'],['3x − 1 < 5','Une inéquation du premier degré'],['x² + x ≥ 2','Une inéquation du second degré'],['5x = 2x + 9','Une équation du premier degré']];
   const [e,g]=pick(items);
   return{enonce:`De quel type est : ${e} ?`,indice:'Regarde le symbole (= ou une inégalité) et la plus grande puissance de x.',
    correction:`${e} est ${g.toLowerCase()}. Le symbole = indique une équation, <, ≤, > ou ≥ une inéquation. Le degré est la plus grande puissance de x.`,
@@ -117,7 +117,7 @@ G['maths-04']=[
   else if(kind===2){const k=int(2,4);ex=`(${a}${sup(m)})${sup(k)}`;e=m*k;corr=`(aᵐ)ᵏ = aᵐˣᵏ : ${m} × ${k} = ${e}`}
   else{ex=`${a}${sup(m)} × ${a}${sup(n)} / ${a}${sup(q)}`;e=m+n-q;corr=`On ajoute les exposants du numérateur puis on soustrait celui du dénominateur : ${m} + ${p(n)} − ${p(q)} = ${e}`}
   return{enonce:`Écris sous la forme ${a}ⁿ : ${ex}\nQuelle est la valeur de n ?`,indice:'Règles : aᵐ × aⁿ = aᵐ⁺ⁿ ; aᵐ / aⁿ = aᵐ⁻ⁿ ; (aᵐ)ⁿ = aᵐˣⁿ.',correction:L([corr,`Donc ${ex} = ${a}${sup(e)}`]),check:num(e,1e-9,'n =')}},
- d=>{const m=int(11,99)/10,e=d===0?int(-4,5):int(-9,9);const x=m*10**e;const s=e<0?x.toFixed(-e+1).replace(/0+$/,'').replace('.',','):String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+ d=>{const m=int(11,99)/10;let e=0;while(e===0)e=d===0?int(-4,5):int(-9,9);const x=m*10**e;const s=e<0?x.toFixed(-e+1).replace(/0+$/,'').replace('.',','):String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
   return{enonce:`Écris ${s} en notation scientifique a × 10ⁿ (avec 1 ≤ a < 10).`,indice:'Déplace la virgule pour avoir un seul chiffre non nul avant elle, et compte de combien de rangs tu l’as déplacée.',
    correction:L([`On place la virgule après le premier chiffre non nul : a = ${nf(m,1)}.`,`La virgule s’est déplacée de ${Math.abs(e)} rang${Math.abs(e)>1?'s':''} vers la ${e>=0?'gauche (grand nombre : n positif)':'droite (petit nombre : n négatif)'}.`,`${s} = ${nf(m,1)} × 10${sup(e)}`]),
    check:nums([{label:'a',value:m},{label:'n',value:e}],1e-9)}},
@@ -167,8 +167,8 @@ G['maths-07']=[
   return{enonce:`Résous l’inéquation : ${lin(a,b)} ${s} ${c?lin(c,e):neg(e)}`,indice:'Comme une équation, mais si tu divises par un nombre négatif, tu dois changer le sens de l’inégalité.',
    correction:L([`${lin(k,0)} ${s} ${e} − ${p(b)}  soit  ${k}x ${s} ${e-b}`,flip?`On divise par ${k}, qui est négatif : on change le sens.`:`On divise par ${k}, qui est positif : le sens ne change pas.`,`${good}`]),check:qcm([good,...others.slice(0,3)],good)}},
  d=>{const a=nz(1,5),b=int(-10,10),k=int(-4,4);const v=a*k+b;
-  return{enonce:`Quel est le plus petit entier n tel que ${lin(a,b)} > ${v} ?`,indice:'Résous d’abord l’inéquation, puis cherche le premier entier qui convient.',
-   correction:L([`${a}x > ${v} − ${p(b)} = ${v-b}`,`x > ${k}`,`Le plus petit entier strictement supérieur à ${k} est ${k+1}.`]),check:num(k+1,1e-9,'n =')}}
+  return{enonce:`Quel est le plus petit nombre entier x tel que ${lin(a,b)} > ${v} ?`,indice:'Résous d’abord l’inéquation, puis cherche le premier entier qui convient.',
+   correction:L([`${a}x > ${v} − ${p(b)} = ${v-b}`,`x > ${k}`,`Le plus petit entier strictement supérieur à ${k} est ${k+1}.`]),check:num(k+1,1e-9,'x =')}}
 ];
 G['maths-08']=[
  d=>{const m=d===0?nz(-4,4):pick([nz(-4,4),F(nz(-3,3),2)]);const M=typeof m==='number'?F(m):m;const pp=int(-6,6);
@@ -538,7 +538,7 @@ B['francais-01']=[
  ['o','Explique le sens de la phrase de l’esclave de Surinam : « C’est à ce prix que vous mangez du sucre en Europe. »','Qui paie le prix ? Qui en profite ?','L’esclave mutilé montre que le confort des Européens (le sucre) repose sur la souffrance des esclaves dans les plantations. Voltaire dénonce l’esclavage et l’hypocrisie de ceux qui en profitent sans y penser.']
 ];
 B['francais-02']=[
- ['q','Un texte de 1 200 mots doit être résumé au quart. Avec ± 10 %, quel nombre de mots est accepté ?',['Entre 270 et 330 mots','Entre 200 et 300 mots','Exactement 300 mots','Entre 100 et 150 mots'],'1 200 / 4 = 300 mots ; 10 % de 300 = 30 ; donc de 270 à 330.'],
+ ['q','Un texte de 1 200 mots doit être réduit au sixième, avec une tolérance de ± 10 %. Combien de mots peut compter le résumé ?',['Entre 180 et 220 mots','Entre 150 et 250 mots','Exactement 200 mots','Entre 270 et 330 mots'],'1 200 / 6 = 200 mots ; 10 % de 200 = 20 ; donc de 180 à 220 mots.'],
  ['q','Selon la règle de comptage du résumé, combien de mots compte « l’enfant » ?',['2','1','3','0'],'Un mot = ce qui est entre deux espaces ou apostrophes : l’ + enfant = 2 mots (comme « l’homme »).'],
  ['q','Dans un résumé, on peut :',['reformuler les idées dans l’ordre du texte','donner son avis à la fin','écrire « l’auteur pense que »','recopier les phrases importantes'],'Le résumé reste fidèle, objectif, garde l’énonciation de l’auteur et reformule.'],
  ['q','Que fait-on des exemples du texte dans un résumé ?',['On les supprime ou on les résume d’un mot','On les recopie tous','On en ajoute d’autres','On les met entre guillemets'],'Les arguments sont essentiels ; les exemples ne font qu’illustrer.'],

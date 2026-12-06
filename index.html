@@ -114,7 +114,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok);flex:none;cur
 .dock nav a.on{color:var(--vi);background:rgba(101,86,217,.12);font-weight:800}
 .dock .fab{width:78px;height:62px;border-radius:31px;color:var(--vi);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
 .actionbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));z-index:5;width:min(560px,calc(100% - 28px));border-radius:31px;padding:8px;display:flex;gap:8px}
-.actionbar>*{flex:1}
+.actionbar>*{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px;font-size:15px}
 .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .day{border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:6px;min-height:140px}
 .day.today{box-shadow:0 0 0 2px var(--vi),0 10px 30px rgba(23,38,59,.09)}
@@ -272,7 +272,7 @@ function vChapitre(id){
   if(tab==='fiche')body=c.fiche?`<div class="glass card fiche">${ficheHTML(c.fiche)}</div>`:`<div class="glass card"><p class="muted" style="margin:0">Pas encore de fiche pour ce chapitre. Regarde les notions ou lance un exercice.</p></div>`;
   if(tab==='notions'){const ns=c.notions||[];const busy=gen.has(id);
     body=`<ul class="notions">${ns.map((n,i)=>`<li class="glass"><div class="b"><span class="term">${esc(n.terme)}</span>${esc(n.definition)}</div><button class="x" data-dn="${i}" aria-label="Supprimer la notion">×</button></li>`).join('')}</ul>
-    ${busy?'<p><span class="spin"></span> Je prépare des notions…</p>':''}${c.err?`<p class="note warn">${esc(c.err)}</p>`:''}
+    ${c.err?`<p class="note warn">${esc(c.err)}</p>`:''}
     <form class="row" id="f-not"><input type="text" id="n-t" placeholder="Notion" autocomplete="off" required><input type="text" id="n-d" placeholder="Définition" autocomplete="off"><button class="sbtn" type="submit">Ajouter</button></form>`}
   if(tab==='exos'){const x=EX[id]||{diff:'moyen'};const d=x.data,ck=d&&d.check;
     let zone='';
@@ -287,13 +287,14 @@ function vChapitre(id){
       ${x.showSol&&d.correction?`<div class="glass exo"><span class="lbl2">Correction</span>${br(d.correction)}</div>`:''}${ck?'':zone}`:
       `<div class="glass card"><p style="margin:0 0 4px;font-weight:800">Exercices à l’infini</p><p class="muted" style="margin:0">Choisis une difficulté puis lance un exercice. Les calculs sont corrigés automatiquement ; pour les questions de cours, compare ta réponse avec la correction.</p></div>`}
      <p class="muted" style="font-size:13px;margin:0">${c.exos||0} exercice${(c.exos||0)>1?'s':''} réussi${(c.exos||0)>1?'s':''} sur ce chapitre</p>`}
-  const X=EX[id];const bar=tab==='exos'?`<div class="glass actionbar">${X&&X.data?`${X.data.indice&&!X.done&&!X.showSol?`<button class="sbtn" id="b-hint">${X.showHint?'Cacher l’indice':'Indice'}</button>`:''}${!X.showSol?`<button class="sbtn" id="b-sol">Correction</button>`:''}`:''}<button class="pbtn" id="b-exo">${X&&X.data?'Exercice suivant':'Lancer un exercice'}</button></div>`
-   :`<div class="glass actionbar"><button class="pbtn" data-tab="exos" style="flex:3">Générer un exercice</button><input type="date" id="p-d" value="${iso(new Date())}" aria-label="Date de révision" style="flex:2;border-radius:24px;min-height:48px"><button class="sbtn" id="b-plan" style="flex:1.4">Planifier</button></div>`;
+  const X=EX[id];const bar=tab==='exos'?`<div class="glass actionbar">${X&&X.data?`${X.data.indice&&!X.done&&!X.showSol?`<button class="sbtn" id="b-hint">${X.showHint?'Cacher l’indice':'Indice'}</button>`:''}${!X.showSol?`<button class="sbtn" id="b-sol">Correction</button>`:''}`:''}<button class="pbtn" id="b-exo">${X&&X.data?'Suivant':'Commencer'}</button></div>`
+   :`<div class="glass actionbar"><button class="pbtn" data-tab="exos" style="flex:2">Faire un exercice</button><button class="sbtn" id="b-plan-open" style="flex:1">${UI.plan===id?'Fermer':'Planifier'}</button></div>`;
   return `<div class="top">${back('#mat/'+encodeURIComponent(c.matiere||'Sans matière'))}<span class="grow"></span><button class="glass gbtn" data-done="${esc(id)}" style="color:${c.fait?'#fff':'var(--ok)'};${c.fait?'background:var(--ok)':''}">${chk.replace('#fff',c.fait?'#fff':'#1F8A5B')}${c.fait?'Chapitre validé':'Valider le chapitre'}</button></div>${msg}
   <div class="stack">
    <div><p class="kicker" style="color:${meta(c.matiere).fg}">${esc(c.matiere||'')}${c.repere?' · '+esc(c.repere):''}</p><h1 style="margin-top:4px">${esc(c.titre)}</h1></div>
    <div class="glass seg full">${[['fiche','Fiche'],['notions','Notions'],['exos','Exercices']].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>
    ${body}
+   ${UI.plan===id?`<div class="glass card"><p style="margin:0 0 8px;font-weight:800">Planifier une révision</p><div class="row"><input type="date" id="p-d" value="${iso(new Date())}" aria-label="Date de révision" style="flex:1;min-width:0"><button class="pbtn" id="b-plan">Ajouter</button></div></div>`:''}
    <p id="p-ok" class="note" style="margin:0"></p>
    ${c.source==='moodle'?'':`<div class="row" style="justify-content:flex-end">${UI.del===id?`<span class="note" style="margin:0">Supprimer ce chapitre ?</span><button class="sbtn" id="b-del2" style="color:var(--red)">Oui, supprimer</button>`:`<button class="sbtn" id="b-del" style="font-size:13px">Supprimer le chapitre</button>`}</div>`}
   </div>${bar}`}
@@ -350,7 +351,8 @@ document.addEventListener('click',e=>{
   else if(b.id==='b-inst-x'){S.settings.hideInstall=true;persist();render()}
   else if(b.id==='b-hint'){EX[id].showHint=!EX[id].showHint;render()}
   else if(b.id==='b-sol'){EX[id].showSol=true;if(EX[id].data.check&&!EX[id].done){EX[id].ok=false;EX[id].done=true}render()}
-  else if(b.id==='b-plan'){const d=$('#p-d').value;if(!d)return;newTask('Réviser : '+S.chapters[id].titre,d);$('#p-ok').textContent='Ajouté à ta semaine.'}
+  else if(b.id==='b-plan-open'){UI.plan=UI.plan===id?null:id;render();if(UI.plan)setTimeout(()=>{const e=$('#p-d');if(e)e.scrollIntoView({block:'center',behavior:'smooth'})},50)}
+  else if(b.id==='b-plan'){const d=$('#p-d').value;if(!d)return;newTask('Réviser : '+S.chapters[id].titre,d);UI.plan=null;render();$('#p-ok').textContent='Ajouté à ta semaine.'}
   else if(b.id==='b-del'){UI.del=id;render()}
   else if(b.id==='b-del2'){UI.del=null;location.hash='mat/'+encodeURIComponent(S.chapters[id].matiere||'Sans matière');del('chapters',id)}
   else if(b.id==='wk-prev'){week=iso(addDays(parse(week),-7));render()}
