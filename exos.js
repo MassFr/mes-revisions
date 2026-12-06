@@ -615,21 +615,22 @@ function fromBank(it){
   if(it[0]==='q'){const good=it[2][0];return{enonce:it[1],indice:'',correction:`Bonne réponse : ${good}.\n${it[3]}`,check:qcm(it[2],good),bank:true}}
   return{enonce:it[1],indice:it[2],correction:it[3],bank:true}}
 function fromNotions(c){const ns=(c.notions||[]).filter(n=>n&&n.terme&&n.definition);if(ns.length<4)return null;
-  const n=pick(ns);const others=shuffle(ns.filter(x=>x.terme!==n.terme)).slice(0,3).map(x=>x.terme);
-  if(rnd()<.5)return{enonce:`Quelle notion correspond à cette définition ?\n« ${n.definition} »`,indice:'Relis l’onglet Notions si tu hésites.',correction:`${n.terme} : ${n.definition}`,check:qcm([n.terme,...others],n.terme)};
+  const n=pick(ns);const key='n:'+n.terme;const others=shuffle(ns.filter(x=>x.terme!==n.terme)).slice(0,3).map(x=>x.terme);
+  if(rnd()<.5)return{enonce:`Quelle notion correspond à cette définition ?\n« ${n.definition} »`,indice:'Relis l’onglet Notions si tu hésites.',correction:`${n.terme} : ${n.definition}`,check:qcm([n.terme,...others],n.terme),key};
   const defs=shuffle(ns.filter(x=>x.terme!==n.terme)).slice(0,3).map(x=>x.definition);
-  return{enonce:`Quelle est la bonne définition de « ${n.terme} » ?`,indice:'Relis l’onglet Notions si tu hésites.',correction:`${n.terme} : ${n.definition}`,check:qcm([n.definition,...defs],n.definition)}}
+  return{enonce:`Quelle est la bonne définition de « ${n.terme} » ?`,indice:'Relis l’onglet Notions si tu hésites.',correction:`${n.terme} : ${n.definition}`,check:qcm([n.definition,...defs],n.definition),key}}
 function next(id,c,diff,st){
   st=st||{};st.seen=st.seen||[];const d={facile:0,moyen:1,difficile:2}[diff]??1;
   const gens=G[id]||[],bank=B[id]||[];const hasN=(c&&c.notions||[]).length>=4;
-  for(let tries=0;tries<12;tries++){
-    const r=rnd();let ex=null;
-    const wG=gens.length?(bank.length?0.6:0.85):0, wB=bank.length?(gens.length?0.3:0.75):0;
+  const avoid=st.avoid||new Set();
+  for(let tries=0;tries<150;tries++){
+    const r=rnd();let ex=null;const bankLeft=bank.map((b,i)=>i).filter(i=>!avoid.has('b'+i));
+    const wG=gens.length?(bankLeft.length?0.6:0.85):0, wB=bankLeft.length?(gens.length?0.3:(hasN?0.75:1)):0;
     if(r<wG)ex=pick(gens)(d);
-    else if(r<wG+wB){const fresh=bank.map((b,i)=>i).filter(i=>!st.seen.includes('b'+i));const i=fresh.length?pick(fresh):int(0,bank.length-1);ex=fromBank(bank[i]);ex.key='b'+i;if(!fresh.length)st.seen=st.seen.filter(k=>k[0]!=='b')}
+    else if(r<wG+wB){const fresh=bankLeft.filter(i=>!st.seen.includes('b'+i));const i=fresh.length?pick(fresh):pick(bankLeft);ex=fromBank(bank[i]);ex.key='b'+i;if(!fresh.length)st.seen=st.seen.filter(k=>k[0]!=='b')}
     else if(hasN)ex=fromNotions(c);
     if(!ex)continue;
-    const key=ex.key||ex.enonce;if(st.seen.slice(-8).includes(key)&&tries<11)continue;
+    const key=ex.key||ex.enonce;if(avoid.has(key)&&tries<149)continue;if(st.seen.slice(-8).includes(key)&&tries<30)continue;avoid.add(key);
     const mn=t=>String(t||'').replace(/(^|[\s(=×/;:,{])-(?=\d)/g,'$1−');ex.enonce=mn(ex.enonce);ex.correction=mn(ex.correction);
     st.seen.push(key);if(st.seen.length>60)st.seen.splice(0,20);
     return ex}
