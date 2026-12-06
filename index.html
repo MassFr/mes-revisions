@@ -233,6 +233,7 @@ function vHome(){
 </div>
   ${msg}
   <div class="stack">
+   ${installHTML()}
    <div class="glass card hero"><div class="ring">${ringSVG(p)}<b>${Math.round(p*100)}%</b></div>
     <div><p class="kicker">Objectif DAEU B</p><p style="margin:2px 0 0;font-size:17px;font-weight:800">${done} chapitre${done>1?'s':''} validé${done>1?'s':''} sur ${all.length}</p><p class="muted" style="margin:2px 0 0;font-size:13px">${exos} exercice${exos>1?'s':''} réussi${exos>1?'s':''} au total</p></div></div>
    ${last?`<a class="resume" href="#ch/${esc(last[0])}"><div style="flex:1"><p style="margin:0;font-size:12px;font-weight:600;opacity:.85">Reprendre · ${esc(last[1].matiere||'')}</p><p style="margin:2px 0 0;font-size:16px;font-weight:800">${esc(last[1].titre)}</p></div><span class="arr"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>`:''}
@@ -345,6 +346,8 @@ document.addEventListener('click',e=>{
   else if(b.id==='b-self-ok'){EX[id].ok=true;finir(id)}
   else if(b.id==='b-self-ko'){EX[id].ok=false;finir(id)}
   else if(b.id==='b-exp')exporter();
+  else if(b.id==='b-inst')installer();
+  else if(b.id==='b-inst-x'){S.settings.hideInstall=true;persist();render()}
   else if(b.id==='b-hint'){EX[id].showHint=!EX[id].showHint;render()}
   else if(b.id==='b-sol'){EX[id].showSol=true;if(EX[id].data.check&&!EX[id].done){EX[id].ok=false;EX[id].done=true}render()}
   else if(b.id==='b-plan'){const d=$('#p-d').value;if(!d)return;newTask('Réviser : '+S.chapters[id].titre,d);$('#p-ok').textContent='Ajouté à ta semaine.'}
@@ -371,6 +374,20 @@ document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.clos
 document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('[data-day],[data-week]');document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));
   if(d&&drag&&S.tasks[drag]){e.preventDefault();put('tasks',drag,{...S.tasks[drag],date:d.dataset.day||null,semaine:week})}drag=null});
 addEventListener('hashchange',()=>{const r=route();if(r[1]!==UI.rand)UI.rand=null;UI.q=r[0]==='mat'?UI.q:'';if(r[0]==='ch'&&S.chapters[r[1]]&&S.settings.dernier!==r[1]){S.settings.dernier=r[1];putSettings()}render()});
+
+/* ---------- installation ---------- */
+let deferredPrompt=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;render()});
+addEventListener('appinstalled',()=>{deferredPrompt=null;S.settings.installee=true;persist();render()});
+function installHTML(){
+  if(standalone()||S.settings.installee||S.settings.hideInstall)return'';
+  const how=deferredPrompt?'Ajoute-la à ton écran d’accueil : elle s’ouvrira comme une vraie appli, même sans connexion.'
+    :isIOS?'Dans Safari, touche <b>Partager</b> (le carré avec une flèche), puis <b>Sur l’écran d’accueil</b>.'
+    :'Ouvre le menu <b>⋮</b> de ton navigateur, puis <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>.';
+  return `<div class="glass card" style="display:flex;gap:12px;align-items:flex-start"><img src="icon-192.png" alt="" width="48" height="48" style="border-radius:12px;flex:none"><div style="flex:1"><p style="margin:0 0 4px;font-weight:800">Installer l’appli</p><p class="muted" style="margin:0;font-size:13px">${how}</p>${deferredPrompt?'<button class="pbtn" id="b-inst" style="margin-top:10px">Installer</button>':''}</div><button class="x" id="b-inst-x" aria-label="Masquer" style="flex:none;font-size:20px;background:none;border:0;color:var(--soft);cursor:pointer">×</button></div>`}
+async function installer(){if(!deferredPrompt)return;deferredPrompt.prompt();const c=await deferredPrompt.userChoice.catch(()=>null);deferredPrompt=null;if(c&&c.outcome==='accepted'){S.settings.installee=true;persist()}render()}
 
 /* ---------- sauvegarde ---------- */
 function exporter(){const blob=new Blob([JSON.stringify({app:'mes-revisions',v:1,date:new Date().toISOString(),...S},null,1)],{type:'application/json'});
