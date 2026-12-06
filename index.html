@@ -187,15 +187,26 @@ function putSettings(){persist()}
 const clean=c=>{const o={...c};delete o.err;return o};
 
 /* ---------- exercices (sans IA) ---------- */
+const SERIE=10;
+function startSerie(id){const c=S.chapters[id];if(!c)return;const x=EX[id]=EX[id]||{diff:'moyen',st:{}};x.serie={q:0,score:0,diff:x.diff};x.fin=null;x.data=null;newExo(id)}
 function newExo(id){
   const c=S.chapters[id];if(!c)return;const x=EX[id]=EX[id]||{diff:'moyen',st:{}};
-  x.data=window.Exos.next(id,c,x.diff,x.st);x.showHint=x.showSol=false;x.done=false;x.ok=null;x.pick=null;x.n=(x.n||0)+1;render()}
+  if(!x.serie)return startSerie(id);
+  if(x.data&&!x.done){x.done=true;x.ok=false}
+  if(x.serie.q>=SERIE)return terminer(id);
+  x.serie.q++;x.data=window.Exos.next(id,c,x.diff,x.st);x.showHint=x.showSol=false;x.done=false;x.ok=null;x.pick=null;x.ans=[];render();scrollTo(0,0)}
+function terminer(id){const x=EX[id],c=S.chapters[id];const sc=x.serie.score;
+  const prev=(c.series||[]).slice(-1)[0];x.fin={score:sc,prev:prev?prev.s:null};x.serie=null;x.data=null;
+  put('chapters',id,{...clean(c),series:[...(c.series||[]),{d:Date.now(),s:sc,n:SERIE,diff:x.diff}].slice(-50)});scrollTo(0,0)}
+const lastNote=c=>{const l=c.series||[];return l.length?l[l.length-1]:null};
+const noteColor=s=>s>=8?'var(--ok)':s>=5?'#B7791F':'var(--red)';
 function verifier(id){
   const x=EX[id];if(!x||!x.data||!x.data.check||x.done)return;
   const ans=[...document.querySelectorAll('[data-ans]')].map(e=>e.value);
   if(ans.some(a=>!a.trim()))return status('Remplis toutes les cases avant de vérifier.',true);
   msg='';x.ans=ans;x.ok=window.Exos.check(x.data,ans);finir(id)}
 function finir(id){const x=EX[id];x.done=true;x.showSol=true;
+  if(x.ok&&x.serie)x.serie.score++;
   if(x.ok){const c=S.chapters[id];put('chapters',id,{...clean(c),exos:(c.exos||0)+1})}else render()}
 const br=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
 
@@ -223,6 +234,10 @@ function subjects(){const m={};for(const[id,c]of chs()){const k=c.matiere||'Sans
   return Object.entries(m).sort((a,b)=>{const ia=order.indexOf(a[0]),ib=order.indexOf(b[0]);return (ia<0?99:ia)-(ib<0?99:ib)||a[0].localeCompare(b[0])})}
 const ringSVG=p=>`<svg aria-hidden="true" width="92" height="92" viewBox="0 0 92 92"><circle cx="46" cy="46" r="38" fill="none" stroke="#E7E4F7" stroke-width="10"/><circle cx="46" cy="46" r="38" fill="none" stroke="#6556D9" stroke-width="10" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="${238.8*(1-p)}" transform="rotate(-90 46 46)"/></svg>`;
 
+function notesHTML(c){const l=(c.series||[]).slice(-8);if(!l.length)return'';const moy=l.reduce((a,b)=>a+b.s,0)/l.length;
+  return `<div class="glass card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><p style="margin:0;font-weight:800">Mes notes</p><span class="muted" style="font-size:13px">moyenne ${String(Math.round(moy*10)/10).replace('.',',')}/${SERIE}</span></div>
+   <div style="display:flex;align-items:flex-end;gap:6px;height:90px">${l.map(n=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><span style="font-size:11px;font-weight:800">${n.s}</span><i style="display:block;width:100%;max-width:28px;height:${Math.max(4,n.s/SERIE*64)}px;border-radius:6px;background:${noteColor(n.s)}"></i><span style="font-size:10px;color:var(--soft)">${fmt(new Date(n.d),{day:'numeric',month:'numeric'})}</span></div>`).join('')}</div></div>`}
+
 /* ---------- vues ---------- */
 function vHome(){
   const all=chs(),done=all.filter(c=>c[1].fait).length,p=all.length?done/all.length:0;
@@ -235,7 +250,7 @@ function vHome(){
   <div class="stack">
    ${installHTML()}
    <div class="glass card hero"><div class="ring">${ringSVG(p)}<b>${Math.round(p*100)}%</b></div>
-    <div><p class="kicker">Objectif DAEU B</p><p style="margin:2px 0 0;font-size:17px;font-weight:800">${done} chapitre${done>1?'s':''} validé${done>1?'s':''} sur ${all.length}</p><p class="muted" style="margin:2px 0 0;font-size:13px">${exos} exercice${exos>1?'s':''} réussi${exos>1?'s':''} au total</p></div></div>
+    <div><p class="kicker">Objectif DAEU B</p><p style="margin:2px 0 0;font-size:17px;font-weight:800">${done} chapitre${done>1?'s':''} validé${done>1?'s':''} sur ${all.length}</p><p class="muted" style="margin:2px 0 0;font-size:13px">${(()=>{const l=all.flatMap(c=>c[1].series||[]);if(!l.length)return `${exos} exercice${exos>1?'s':''} réussi${exos>1?'s':''} au total`;const m=l.reduce((a,b)=>a+b.s,0)/l.length;return `${l.length} série${l.length>1?'s':''} · moyenne ${String(Math.round(m*10)/10).replace('.',',')}/${SERIE}`})()}</p></div></div>
    ${last?`<a class="resume" href="#ch/${esc(last[0])}"><div style="flex:1"><p style="margin:0;font-size:12px;font-weight:600;opacity:.85">Reprendre · ${esc(last[1].matiere||'')}</p><p style="margin:2px 0 0;font-size:16px;font-weight:800">${esc(last[1].titre)}</p></div><span class="arr"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>`:''}
    ${tdy.length?`<a class="glass card" href="#semaine" style="text-decoration:none;color:inherit;display:block"><p class="kicker">Aujourd’hui</p>${tdy.slice(0,3).map(t=>`<p style="margin:4px 0 0;font-weight:700">${esc(t.texte)}</p>`).join('')}</a>`:''}
    <div class="row" style="justify-content:space-between"><h2>Mes matières</h2><a href="#matieres" style="font-size:13px;font-weight:700;text-decoration:none">Tout voir</a></div>
@@ -263,7 +278,7 @@ function vMatiere(m){
    <div class="row" style="gap:14px">${icon(m,true)}<div><h1>${esc(m)}</h1><p class="muted" style="margin:0;font-size:13px">${l.some(c=>c[1].source==='moodle')?'DAEU B · importé de Moodle':l.length+' chapitres'}</p></div></div>
    <div><div class="row" style="justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px"><span>${d} chapitre${d>1?'s':''} validé${d>1?'s':''} sur ${l.length}</span><span style="color:${meta(m).fg}">${l.length?Math.round(d/l.length*100):0}%</span></div><div class="bar"><i style="width:${l.length?d/l.length*100:0}%;background:${meta(m).fg}"></i></div></div>
    ${parts.length>1&&!q?`<div class="glass seg">${parts.map(p=>`<button data-part="${esc(p)}" class="${p===cur?'on':''}">${esc(p)}</button>`).join('')}</div>`:''}
-   <div class="stack" style="gap:8px">${shown.map(([id,c])=>`<div class="glass chrow" style="padding:0 6px 0 0"><button class="dot${c.fait?' on':''}" data-done="${esc(id)}" aria-label="${c.fait?'Chapitre validé':'Valider le chapitre'}" style="margin-left:12px">${c.fait?chk:''}</button><a href="#ch/${esc(id)}" class="tx" style="padding:12px 0;text-decoration:none;color:inherit"><span>${esc(c.repere||'')}</span><span>${esc(c.titre)}</span></a><a href="#ch/${esc(id)}" aria-label="Ouvrir" class="gbtn round" style="color:var(--soft)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></a></div>`).join('')||'<p class="muted">Aucun chapitre trouvé.</p>'}</div>
+   <div class="stack" style="gap:8px">${shown.map(([id,c])=>`<div class="glass chrow" style="padding:0 6px 0 0"><button class="dot${c.fait?' on':''}" data-done="${esc(id)}" aria-label="${c.fait?'Chapitre validé':'Valider le chapitre'}" style="margin-left:12px">${c.fait?chk:''}</button><a href="#ch/${esc(id)}" class="tx" style="padding:12px 0;text-decoration:none;color:inherit"><span>${esc(c.repere||'')}</span><span>${esc(c.titre)}</span></a>${lastNote(c)?`<span style="font-size:13px;font-weight:800;color:${noteColor(lastNote(c).s)}">${lastNote(c).s}/${SERIE}</span>`:''}<a href="#ch/${esc(id)}" aria-label="Ouvrir" class="gbtn round" style="color:var(--soft)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></a></div>`).join('')||'<p class="muted">Aucun chapitre trouvé.</p>'}</div>
   </div>`}
 function vChapitre(id){
   const c=S.chapters[id];if(!c)return `<div class="top">${back('#matieres')}</div><p class="glass card">Ce chapitre n’existe plus.</p>`;
@@ -281,13 +296,14 @@ function vChapitre(id){
     else if(d&&x.showSol&&!x.done)zone=`<div class="glass card"><p style="margin:0 0 10px;font-weight:700">Compare avec ta réponse. Tu l’avais ?</p><div class="row"><button class="sbtn" id="b-self-ok" style="color:var(--ok)">Oui, réussi ✓</button><button class="sbtn" id="b-self-ko">Pas encore</button></div></div>`;
     const res=x.done&&x.ok!=null?`<div class="fb${x.ok?' good':''}"><p class="res">${x.ok?'Juste ! Bravo.':'Pas tout à fait. Regarde la correction.'}</p></div>`:'';
     body=`${window.Exos.count(id).gen?'':'<!--'}<div class="glass seg full">${['facile','moyen','difficile'].map(v=>`<button data-diff="${v}" class="${x.diff===v?'on':''}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>${window.Exos.count(id).gen?'':'-->'}
-     ${UI.rand===id?`<p class="note" style="margin:0">🎲 Exercice tiré au hasard dans un chapitre que tu n’as pas encore validé.</p>`:''}
-     ${d?`<div class="glass exo"><span class="lbl2">Exercice ${x.n||1}${d.bank?'':' · '+esc(x.diff)}</span>${br(d.enonce)}${x.showHint&&d.indice?`<div class="reveal"><span class="lbl2">Indice</span>${br(d.indice)}</div>`:''}</div>
+     ${UI.rand===id?`<p class="note" style="margin:0">🎲 Série tirée au hasard dans un chapitre que tu n’as pas encore validé.</p>`:''}
+     ${x.serie?`<div><div class="row" style="justify-content:space-between;font-size:13px;font-weight:800;margin-bottom:6px"><span>Question ${x.serie.q} sur ${SERIE}</span><span style="color:var(--ok)">${x.serie.score} juste${x.serie.score>1?'s':''}</span></div><div class="bar"><i style="width:${(x.serie.q-(x.done?0:1))/SERIE*100}%;background:var(--vi)"></i></div></div>`:''}
+     ${d?`<div class="glass exo"><span class="lbl2">Question ${x.serie?x.serie.q:1}${d.bank?'':' · '+esc(x.diff)}</span>${br(d.enonce)}${x.showHint&&d.indice?`<div class="reveal"><span class="lbl2">Indice</span>${br(d.indice)}</div>`:''}</div>
       ${ck?zone+res:''}
       ${x.showSol&&d.correction?`<div class="glass exo"><span class="lbl2">Correction</span>${br(d.correction)}</div>`:''}${ck?'':zone}`:
-      `<div class="glass card"><p style="margin:0 0 4px;font-weight:800">Exercices à l’infini</p><p class="muted" style="margin:0">Choisis une difficulté puis lance un exercice. Les calculs sont corrigés automatiquement ; pour les questions de cours, compare ta réponse avec la correction.</p></div>`}
-     <p class="muted" style="font-size:13px;margin:0">${c.exos||0} exercice${(c.exos||0)>1?'s':''} réussi${(c.exos||0)>1?'s':''} sur ce chapitre</p>`}
-  const X=EX[id];const bar=tab==='exos'?`<div class="glass actionbar">${X&&X.data?`${X.data.indice&&!X.done&&!X.showSol?`<button class="sbtn" id="b-hint">${X.showHint?'Cacher l’indice':'Indice'}</button>`:''}${!X.showSol?`<button class="sbtn" id="b-sol">Correction</button>`:''}`:''}<button class="pbtn" id="b-exo">${X&&X.data?'Suivant':'Commencer'}</button></div>`
+      (x.fin?`<div class="glass card" style="text-align:center"><p class="kicker">Série terminée</p><p style="margin:6px 0 0;font-size:52px;font-weight:800;line-height:1;color:${noteColor(x.fin.score)}">${x.fin.score}<span style="font-size:24px;color:var(--soft)">/${SERIE}</span></p><p class="muted" style="margin:6px 0 0">soit ${x.fin.score*2}/20</p><p style="margin:10px 0 0;font-weight:700">${x.fin.score>=9?'Excellent, ce chapitre est bien acquis !':x.fin.score>=7?'Très bien, encore un peu d’entraînement.':x.fin.score>=5?'C’est en bonne voie. Relis la fiche puis refais une série.':'Relis la fiche et les notions, puis réessaie.'}</p>${x.fin.prev!=null?`<p class="muted" style="margin:6px 0 0;font-size:13px">${x.fin.score>x.fin.prev?'En progrès : ':x.fin.score<x.fin.prev?'Moins bien que ':'Comme '}la dernière fois (${x.fin.prev}/${SERIE}).</p>`:''}</div>`:
+      `<div class="glass card"><p style="margin:0 0 4px;font-weight:800">Série de ${SERIE} questions</p><p class="muted" style="margin:0">À la fin, tu obtiens une note sur ${SERIE} qui est gardée pour suivre tes progrès. Les calculs sont corrigés automatiquement ; pour les questions de cours, compare ta réponse avec la correction.</p></div>`)+notesHTML(c)}`}
+  const X=EX[id];const bar=tab==='exos'?`<div class="glass actionbar">${X&&X.data?`${X.data.indice&&!X.done&&!X.showSol?`<button class="sbtn" id="b-hint">${X.showHint?'Cacher l’indice':'Indice'}</button>`:''}${!X.showSol?`<button class="sbtn" id="b-sol">Solution</button>`:''}`:''}<button class="pbtn" id="b-exo">${X&&X.serie?(X.serie.q>=SERIE&&X.done?'Voir ma note':'Suivant'):X&&X.fin?'Nouvelle série':'Commencer'}</button></div>`
    :`<div class="glass actionbar"><button class="pbtn" data-tab="exos" style="flex:2">Faire un exercice</button><button class="sbtn" id="b-plan-open" style="flex:1">${UI.plan===id?'Fermer':'Planifier'}</button></div>`;
   return `<div class="top">${back('#mat/'+encodeURIComponent(c.matiere||'Sans matière'))}<span class="grow"></span><button class="glass gbtn" data-done="${esc(id)}" style="color:${c.fait?'#fff':'var(--ok)'};${c.fait?'background:var(--ok)':''}">${chk.replace('#fff',c.fait?'#fff':'#1F8A5B')}${c.fait?'Chapitre validé':'Valider le chapitre'}</button></div>${msg}
   <div class="stack">
@@ -338,12 +354,12 @@ document.addEventListener('click',e=>{
   if(t.matches('[data-tdel]')){del('tasks',t.dataset.tdel);return}
   if(t.matches('[data-dn]')){const c=S.chapters[id];const n=[...c.notions];n.splice(+t.dataset.dn,1);put('chapters',id,{...clean(c),notions:n});return}
   const b=t.closest('button');if(!b)return;
-  if(b.dataset.tab){UI.tab[id]=b.dataset.tab;if(b.dataset.tab==='exos'&&!(EX[id]&&EX[id].data)&&b.classList.contains('pbtn'))newExo(id);render();return}
+  if(b.dataset.tab){UI.tab[id]=b.dataset.tab;if(b.dataset.tab==='exos'&&!(EX[id]&&EX[id].serie)&&b.classList.contains('pbtn'))startSerie(id);render();return}
   if(b.dataset.part){UI.part[route()[1]]=b.dataset.part;render();return}
   if(b.dataset.diff){(EX[id]=EX[id]||{st:{}}).diff=b.dataset.diff;render();return}
   if(b.dataset.pick!=null){const x=EX[id];if(!x||x.done)return;x.pick=+b.dataset.pick;x.ok=window.Exos.check(x.data,x.pick);finir(id);return}
-  if(b.id==='fab'){const l=chs().filter(c=>!c[1].fait);const pick=(l.length?l:chs())[Math.floor(Math.random()*(l.length||chs().length))];if(pick){UI.tab[pick[0]]='exos';UI.rand=pick[0];location.hash='ch/'+pick[0];newExo(pick[0])}return}
-  if(b.id==='b-exo')newExo(id);
+  if(b.id==='fab'){const l=chs().filter(c=>!c[1].fait);const pick=(l.length?l:chs())[Math.floor(Math.random()*(l.length||chs().length))];if(pick){UI.tab[pick[0]]='exos';UI.rand=pick[0];location.hash='ch/'+pick[0];startSerie(pick[0])}return}
+  if(b.id==='b-exo'){if(EX[id]&&EX[id].serie)newExo(id);else startSerie(id)}
   else if(b.id==='b-self-ok'){EX[id].ok=true;finir(id)}
   else if(b.id==='b-self-ko'){EX[id].ok=false;finir(id)}
   else if(b.id==='b-exp')exporter();

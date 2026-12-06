@@ -137,9 +137,9 @@ G['maths-05']=[
   return{enonce:`Résous l’équation produit : (${lin(a,b)})(${lin(c,e)}) = 0`,indice:'Un produit est nul si et seulement si l’un de ses facteurs est nul.',
    correction:L([`Un produit est nul si l’un des facteurs est nul :`,`${lin(a,b)} = 0  donc  x = ${fs(r1)}`,`ou ${lin(c,e)} = 0  donc  x = ${fs(r2)}`,`S = { ${fs(r1)} ; ${fs(r2)} }`]),
    check:nums([{label:'Solution 1',value:fv(r1)},{label:'Solution 2',value:fv(r2)}],1e-6,true)}},
- d=>{const k=nz(-5,5),b=int(-6,6),m=nz(-4,4),c=int(-6,6),e=int(-9,9);if(k===m)return G['maths-05'][0](d);
+ d=>{const k=nz(-5,5),b=nz(-6,6),m=nz(-4,4),c=nz(-6,6),e=nz(-9,9);if(k===m)return G['maths-05'][0](d);
   const X=F(m*c+e-k*b,k-m);
-  return{enonce:`Résous : ${k}(x ${b<0?'−':'+'} ${Math.abs(b)}) = ${m}(x ${c<0?'−':'+'} ${Math.abs(c)}) ${e<0?'−':'+'} ${Math.abs(e)}`,indice:'Développe chaque membre, puis regroupe.',
+  return{enonce:`Résous : ${(n=>n===1?'':n===-1?'−':neg(n))(k)}(x ${b<0?'−':'+'} ${Math.abs(b)}) = ${(n=>n===1?'':n===-1?'−':neg(n))(m)}(x ${c<0?'−':'+'} ${Math.abs(c)}) ${e<0?'−':'+'} ${Math.abs(e)}`,indice:'Développe chaque membre, puis regroupe.',
    correction:L([`On développe : ${lin(k,k*b)} = ${lin(m,m*c+e)}`,`${lin(k-m,0)} = ${m*c+e} − ${p(k*b)} = ${m*c+e-k*b}`,`x = ${fs(X)}`]),check:num(fv(X),1e-6,'x =')}}
 ];
 G['maths-06']=[
