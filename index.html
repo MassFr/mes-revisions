@@ -286,7 +286,9 @@ function vChapitre(id){
   let body='';
   if(tab==='fiche')body=c.fiche?`<div class="glass card fiche">${ficheHTML(c.fiche)}</div>`:`<div class="glass card"><p class="muted" style="margin:0">Pas encore de fiche pour ce chapitre. Regarde les notions ou lance un exercice.</p></div>`;
   if(tab==='notions'){const ns=c.notions||[];const busy=gen.has(id);
-    body=`<ul class="notions">${ns.map((n,i)=>`<li class="glass"><div class="b"><span class="term">${esc(n.terme)}</span>${esc(n.definition)}</div><button class="x" data-dn="${i}" aria-label="Supprimer la notion">×</button></li>`).join('')}</ul>
+    body=`<ul class="notions">${ns.map((n,i)=>`<li class="glass"><div class="b"><span class="term">${esc(n.terme)}</span>${esc(n.definition)}</div>${UI.editN===id?(UI.delN===i?`<div style="display:flex;flex-direction:column;gap:6px;flex:none"><button class="sbtn" data-dnok="${i}" style="color:var(--red);font-size:13px">Supprimer</button><button class="sbtn" data-dnno="1" style="font-size:13px">Garder</button></div>`:`<button class="sbtn" data-dn="${i}" style="font-size:13px;flex:none">Retirer</button>`):''}</li>`).join('')}</ul>
+    ${UI.undoN&&UI.undoN.id===id?`<div class="glass card row" style="justify-content:space-between"><span>Notion « ${esc(UI.undoN.n.terme)} » retirée.</span><button class="sbtn" id="b-undo-n">Annuler</button></div>`:''}
+    <div class="row" style="justify-content:space-between">${UI.editN===id?`<button class="pbtn" id="b-edit-n">Terminé</button>${seedOf(id)?`<button class="sbtn" id="b-reset-n" style="font-size:13px">Remettre les notions d’origine</button>`:''}`:`<button class="sbtn" id="b-edit-n" style="font-size:13px">Modifier les notions</button>`}</div>
     ${c.err?`<p class="note warn">${esc(c.err)}</p>`:''}
     <form class="row" id="f-not"><input type="text" id="n-t" placeholder="Notion" autocomplete="off" required><input type="text" id="n-d" placeholder="Définition" autocomplete="off"><button class="sbtn" type="submit">Ajouter</button></form>`}
   if(tab==='exos'){const x=EX[id]||{diff:'moyen'};const d=x.data,ck=d&&d.check;
@@ -353,13 +355,18 @@ document.addEventListener('click',e=>{
   const dn=t.closest('[data-done]');if(dn){e.preventDefault();const k=dn.dataset.done;put('chapters',k,{...clean(S.chapters[k]),fait:!S.chapters[k].fait});return}
   if(t.matches('[data-tdone]')){const k=t.dataset.tdone;put('tasks',k,{...S.tasks[k],fait:t.checked});return}
   if(t.matches('[data-tdel]')){del('tasks',t.dataset.tdel);return}
-  if(t.matches('[data-dn]')){const c=S.chapters[id];const n=[...c.notions];n.splice(+t.dataset.dn,1);put('chapters',id,{...clean(c),notions:n});return}
+  if(t.matches('[data-dn]')){UI.delN=+t.dataset.dn;render();return}
+  if(t.matches('[data-dnno]')){UI.delN=null;render();return}
+  if(t.matches('[data-dnok]')){const c=S.chapters[id];const n=[...c.notions];const i=+t.dataset.dnok;const [old]=n.splice(i,1);UI.delN=null;UI.undoN={id,i,n:old};put('chapters',id,{...clean(c),notions:n});return}
   const b=t.closest('button');if(!b)return;
   if(b.dataset.tab){UI.tab[id]=b.dataset.tab;if(b.dataset.tab==='exos'&&!(EX[id]&&EX[id].serie)&&b.classList.contains('pbtn'))startSerie(id);render();return}
   if(b.dataset.part){UI.part[route()[1]]=b.dataset.part;render();return}
   if(b.dataset.diff){(EX[id]=EX[id]||{st:{}}).diff=b.dataset.diff;render();return}
   if(b.dataset.pick!=null){const x=EX[id];if(!x||x.done)return;x.pick=+b.dataset.pick;x.ok=window.Exos.check(x.data,x.pick);finir(id);return}
   if(b.id==='fab'){const l=chs().filter(c=>!c[1].fait);const pick=(l.length?l:chs())[Math.floor(Math.random()*(l.length||chs().length))];if(pick){UI.tab[pick[0]]='exos';UI.rand=pick[0];location.hash='ch/'+pick[0];startSerie(pick[0])}return}
+  if(b.id==='b-edit-n'){UI.editN=UI.editN===id?null:id;UI.delN=null;render();return}
+  if(b.id==='b-undo-n'){const u=UI.undoN,c=S.chapters[id];if(u&&c){const n=[...(c.notions||[])];n.splice(u.i,0,u.n);UI.undoN=null;put('chapters',id,{...clean(c),notions:n})}return}
+  if(b.id==='b-reset-n'){const o=seedOf(id);if(o){const c=S.chapters[id];const extra=(c.notions||[]).filter(x=>!o.notions.some(y=>y.terme===x.terme));UI.undoN=null;put('chapters',id,{...clean(c),notions:[...o.notions,...extra]});status('Notions d’origine remises.')}return}
   if(b.id==='b-exo'){if(EX[id]&&EX[id].serie)newExo(id);else startSerie(id)}
   else if(b.id==='b-self-ok'){EX[id].ok=true;finir(id)}
   else if(b.id==='b-self-ko'){EX[id].ok=false;finir(id)}
@@ -394,7 +401,7 @@ document.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.clo
 document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.closest('[data-day],[data-week]');if(d&&drag){e.preventDefault();document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));d.classList.add('over')}});
 document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('[data-day],[data-week]');document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));
   if(d&&drag&&S.tasks[drag]){e.preventDefault();put('tasks',drag,{...S.tasks[drag],date:d.dataset.day||null,semaine:week})}drag=null});
-addEventListener('hashchange',()=>{const r=route();if(r[1]!==UI.rand)UI.rand=null;UI.q=r[0]==='mat'?UI.q:'';if(r[0]==='ch'&&S.chapters[r[1]]&&S.settings.dernier!==r[1]){S.settings.dernier=r[1];putSettings()}render()});
+addEventListener('hashchange',()=>{const r=route();UI.editN=null;UI.delN=null;UI.undoN=null;if(r[1]!==UI.rand)UI.rand=null;UI.q=r[0]==='mat'?UI.q:'';if(r[0]==='ch'&&S.chapters[r[1]]&&S.settings.dernier!==r[1]){S.settings.dernier=r[1];putSettings()}render()});
 
 /* ---------- installation ---------- */
 let deferredPrompt=null;
@@ -409,6 +416,8 @@ function installHTML(){
     :'Ouvre le menu <b>⋮</b> de ton navigateur, puis <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>.';
   return `<div class="glass card" style="display:flex;gap:12px;align-items:flex-start"><img src="icon-192.png" alt="" width="48" height="48" style="border-radius:12px;flex:none"><div style="flex:1"><p style="margin:0 0 4px;font-weight:800">Installer l’appli</p><p class="muted" style="margin:0;font-size:13px">${how}</p>${deferredPrompt?'<button class="pbtn" id="b-inst" style="margin-top:10px">Installer</button>':''}</div><button class="x" id="b-inst-x" aria-label="Masquer" style="flex:none;font-size:20px;background:none;border:0;color:var(--soft);cursor:pointer">×</button></div>`}
 async function installer(){if(!deferredPrompt)return;deferredPrompt.prompt();const c=await deferredPrompt.userChoice.catch(()=>null);deferredPrompt=null;if(c&&c.outcome==='accepted'){S.settings.installee=true;persist()}render()}
+
+let SEED=null;const seedOf=id=>{if(!SEED){try{SEED=JSON.parse(document.getElementById('seed').textContent)}catch(e){SEED={}}}return SEED[id]||null};
 
 /* ---------- sauvegarde ---------- */
 function exporter(){const blob=new Blob([JSON.stringify({app:'mes-revisions',v:1,date:new Date().toISOString(),...S},null,1)],{type:'application/json'});
