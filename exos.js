@@ -36,12 +36,16 @@ const normTxt=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCa
 function check(ex,ans){
   const c=ex.check;if(!c)return null;
   if(c.type==='qcm')return +ans===c.ok;
-  if(c.type==='text'){const a=normTxt(ans[0]);return c.accept.some(x=>normTxt(x)===a)}
+  if(c.type==='text'){const a=normTxt(ans[0]);return c.accept.some(x=>normTxt(x)===a||(c.fuzzy&&proche(sansArt(ans[0]),sansArt(x))))}
   if(c.type==='num')return close(parseNum(ans[0]),c.value,c.tol);
   if(c.type==='nums'){const v=ans.map(parseNum);
     if(c.unordered){const want=c.fields.map(f=>f.value);const used=new Set();return v.every(x=>{const i=want.findIndex((w,k)=>!used.has(k)&&close(x,w,c.tol));if(i<0)return false;used.add(i);return true})}
     return c.fields.every((f,i)=>close(v[i],f.value,c.tol))}
   return null}
+/* tolérance de frappe pour les réponses écrites (articles, accents, petite faute) */
+const sansArt=s=>normTxt(String(s||'').trim().replace(/^(le|la|les|l['’]|un|une|des|du|de la|de l['’]|de|d['’])\s*/i,''));
+function lev(a,b){const m=a.length,n=b.length;let r=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(r[j]+1,q[j-1]+1,r[j-1]+(a[i-1]===b[j-1]?0:1));r=q}return r[n]}
+const proche=(a,b)=>!!a&&(a===b||lev(a,b)<=(b.length>=10?2:b.length>=5?1:0));
 const qcm=(choices,good)=>{const all=shuffle(choices);return{type:'qcm',choices:all,ok:all.indexOf(good)}};
 const num=(value,tol,label,unit)=>({type:'num',value,tol,fields:[{label:label||'Réponse',unit}]});
 const nums=(fields,tol,unordered)=>({type:'nums',fields,tol,unordered});
@@ -619,7 +623,7 @@ function fromNotions(c){const ns=(c.notions||[]).filter(n=>n&&n.terme&&n.definit
   if(rnd()<.5)return{enonce:`Quelle notion correspond à cette définition ?\n« ${n.definition} »`,indice:'Relis l’onglet Notions si tu hésites.',correction:`${n.terme} : ${n.definition}`,check:qcm([n.terme,...others],n.terme),key};
   const defs=shuffle(ns.filter(x=>x.terme!==n.terme)).slice(0,3).map(x=>x.definition);
   return{enonce:`Quelle est la bonne définition de « ${n.terme} » ?`,indice:'Relis l’onglet Notions si tu hésites.',correction:`${n.terme} : ${n.definition}`,check:qcm([n.definition,...defs],n.definition),key}}
-function next(id,c,diff,st){
+function next0(id,c,diff,st){
   st=st||{};st.seen=st.seen||[];const d={facile:0,moyen:1,difficile:2}[diff]??1;
   const gens=G[id]||[],bank=B[id]||[];const hasN=(c&&c.notions||[]).length>=4;
   const avoid=st.avoid||new Set();
@@ -635,6 +639,54 @@ function next(id,c,diff,st){
     st.seen.push(key);if(st.seen.length>60)st.seen.splice(0,20);
     return ex}
   return{enonce:'Il n’y a pas encore d’exercice pour ce chapitre. Ajoute des notions (au moins 4) pour obtenir des questions automatiques.',indice:'',correction:''}}
+/* --- deux catégories : « qcm » (choix) ou « ecrit » (réponse à écrire) --- */
+const isQcm=ex=>!!(ex&&ex.check&&ex.check.type==='qcm');
+function versEcrit(ex){
+  if(!isQcm(ex))return ex;
+  const ck=ex.check,good=ck.choices[ck.ok];
+  if(/^\s*(lequel|laquelle|lesquel)/i.test(ex.enonce))return null;
+  const o={...ex};delete o.check;
+  if(/^n:/.test(ex.key||'')&&/^Quelle est la bonne définition/.test(ex.enonce))o.enonce=ex.enonce.replace(/^Quelle est la bonne définition de (.*) \?$/,'Donne la définition de $1.');
+  if(ck.choices.length<=2)o.enonce=`${o.enonce}\n(${[...ck.choices].sort().reverse().join(' ou ')} ?)`;
+  if(/^[A-Za-zÀ-ÿœŒ’'\- ]{1,30}$/.test(good)){
+    o.check={type:'text',accept:[good],fuzzy:true,fields:[{label:'Ta réponse'}]};return o}
+  if(/^\s*(oui|non)\s*$/i.test(good))return null;
+  if(!normTxt(ex.correction).includes(normTxt(good)))o.correction=`Réponse attendue : ${good}.\n${ex.correction||''}`;
+  return o}
+function versQcm(ex,id){
+  if(isQcm(ex))return ex;const ck=ex&&ex.check;if(!ck)return null;
+  const maths=/^maths/.test(id||'');const mn=t=>t.replace(/(^|[\s(])-(?=\d)/g,'$1−');
+  const enonce=String(ex.enonce).split('\n').filter(l=>!/^Réponds /.test(l)).join('\n');
+  if(/fraction/i.test(enonce))return null;
+  if(ck.type==='num'){
+    const v=ck.value,u=ck.fields[0].unit?' '+ck.fields[0].unit:'';
+    const frac=x=>{if(!maths||Number.isInteger(v))return null;for(let q=2;q<=60;q++){const r=Math.round(x*q);if(Math.abs(r/q-x)<1e-9){let a=Math.abs(r),b=q;while(b){[a,b]=[b,a%b]}return q/a===1?String(r/a):`${r/a}/${q/a}`}}return null};
+    const f=x=>mn(frac(x)||sig(x,3))+u;const good=f(v);
+    const cand=Number.isInteger(v)&&Math.abs(v)<1000?shuffle([-v,v*2,v+1,v-1,v+2,v-2,v*10,v+10,v-10]):shuffle([-v,v*10,v/10,v*2,v/2,v+1,v-1,v*1.5,v+2,v-2,v*100,v/100]);const out=[];
+    for(const x of cand){if(!isFinite(x)||close(x,v,0.02)||(frac(v)&&!frac(x))||(!maths&&v>0&&x<=0))continue;const t=f(x);if(t!==good&&!out.includes(t))out.push(t);if(out.length===3)break}
+    if(out.length<3)return null;
+    const o={...ex,check:qcm([good,...out],good)};
+    const lb=String(ck.fields[0].label||'').replace(/\s*=\s*$/,'');o.enonce=lb&&lb!=='Réponse'&&!/ex\./.test(lb)?`${enonce}\n${lb} = ?`:enonce;
+    return o}
+  if(ck.type==='nums'&&ck.fields.length===2){
+    const[a,b]=ck.fields;
+    if(a.label==='a'&&b.label==='n'){const sup=n=>String(n).replace('-','⁻').replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);const g=(x,y)=>`${mn(sig(x,3))} × 10${sup(y)}`;const good=g(a.value,b.value);
+      const cand=shuffle([[a.value,b.value+1],[a.value,b.value-1],[a.value,-b.value],[a.value+1,b.value],[a.value-1,b.value],[a.value,b.value+2]]);const out=[];
+      for(const[x,y]of cand){if(x<1||x>=10||!Number.isInteger(y))continue;const t=g(x,y);if(t!==good&&!out.includes(t))out.push(t);if(out.length===3)break}
+      return out.length<3?null:{...ex,enonce,check:qcm([good,...out],good)}}
+    const f=(x,y)=>`${a.label} = ${mn(sig(x,3))} ; ${b.label} = ${mn(sig(y,3))}`;const good=f(a.value,b.value);
+    const cand=shuffle([[b.value,a.value],[-a.value,b.value],[a.value,-b.value],[-a.value,-b.value],[a.value+1,b.value-1],[a.value-1,b.value+1],[a.value+1,b.value],[a.value,b.value+1]]);const out=[];
+    const pos=a.value>=0&&b.value>=0;for(const[x,y]of cand){if((!maths||pos)&&(x<0||y<0))continue;const t=f(x,y);if(t!==good&&!out.includes(t))out.push(t);if(out.length===3)break}
+    if(out.length<3||ck.unordered)return null;
+    return{...ex,enonce,check:qcm([good,...out],good)}}
+  return null}
+function next(id,c,diff,st){
+  st=st||{};const mode=st.mode;
+  if(mode!=='qcm'&&mode!=='ecrit')return next0(id,c,diff,st);
+  let last=null;
+  for(let i=0;i<60;i++){const ex=next0(id,c,diff,st);if(!ex.check&&!ex.indice&&!ex.correction)return ex;last=ex;
+    const o=mode==='qcm'?versQcm(ex,id):versEcrit(ex);if(o)return o}
+  return last||next0(id,c,diff,st)}
 const count=id=>({gen:(G[id]||[]).length,bank:(B[id]||[]).length});
 window.Exos={next,check,count,parseNum};
 })();
