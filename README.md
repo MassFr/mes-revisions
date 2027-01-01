@@ -11,7 +11,7 @@ Elle est gratuite et marche sans compte et sans connexion une fois ouverte. La p
 - **Android (Chrome)** : ouvrir le lien, menu ⋮, puis *Installer l’application* (ou *Ajouter à l’écran d’accueil*).
 
 ## Contenu
-- Biologie, Chimie, Géologie, Mathématiques, Français : 42 chapitres importés de Moodle (DAEU B 2026).
+- Biologie, Chimie, Géologie, Mathématiques, Français : 47 chapitres importés de Moodle (DAEU B 2026).
 - Maths et chimie : exercices générés à l’infini, avec des valeurs au hasard et une correction calculée étape par étape.
 - Biologie, géologie, français : banque d’exercices rédigés et corrigés, plus des questions sur les notions de chaque chapitre.
 
