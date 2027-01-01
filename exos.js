@@ -94,9 +94,9 @@ G['maths-02']=[
    correction:L([`D’abord la multiplication : ${fs(b)} × ${fs(c)} = ${fs(fmul(b,c))}`,`Puis l’addition : ${fs(a)} + ${fs(fmul(b,c))} = ${fs(r)}`]),check:num(fv(r),1e-6,'Résultat')}}
 ];
 G['maths-03']=[
- d=>{const a=d===0?1:nz(-3,3),b=nz(-7,7),c=d===0?1:nz(-3,3),e=nz(-7,7);const A=a*c,B=a*e+b*c,C=b*e;
+ d=>{const a=d===0?1:nz(-3,3),b=nz(-7,7),c=d===0?1:nz(-3,3),e=nz(-7,7);const A=a*c,B=a*e+b*c,C=b*e;const m1=k=>k<0?`(${lin(k,0)})`:lin(k,0);
   return{enonce:`Développe et réduis : (${lin(a,b)})(${lin(c,e)})\nDonne les coefficients de la forme ax² + bx + c.`,indice:'Chaque terme de la première parenthèse multiplie chaque terme de la seconde (double distributivité).',
-   correction:L([`(${lin(a,b)})(${lin(c,e)}) = ${a}x×${c}x + ${a}x×${p(e)} + ${b}×${c}x + ${b}×${p(e)}`,`= ${poly([A,0,0])}${term(a*e,'x')}${term(b*c,'x')}${term(C,'')}`,`= ${poly([A,B,C])}`]),
+   correction:L([`(${lin(a,b)})(${lin(c,e)}) = ${m1(a)}×${m1(c)} + ${m1(a)}×${p(e)} + ${p(b)}×${m1(c)} + ${p(b)}×${p(e)}`,`= ${poly([A,0,0])}${term(a*e,'x')}${term(b*c,'x')}${term(C,'')}`,`= ${poly([A,B,C])}`]),
    check:nums([{label:'a (devant x²)',value:A},{label:'b (devant x)',value:B},{label:'c (constante)',value:C}],1e-9)}},
  d=>{const k=pick(['(a+b)²','(a−b)²','(a+b)(a−b)']);const m=d===0?1:int(1,4),b=int(1,9);let cs,form;
   if(k==='(a+b)²'){cs=[m*m,2*m*b,b*b];form='(a + b)² = a² + 2ab + b²'}else if(k==='(a−b)²'){cs=[m*m,-2*m*b,b*b];form='(a − b)² = a² − 2ab + b²'}else{cs=[m*m,0,-b*b];form='(a + b)(a − b) = a² − b²'}
