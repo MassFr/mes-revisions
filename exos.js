@@ -185,7 +185,7 @@ G['maths-08']=[
    correction:L([`Pour x = ${x} : y = ${m}×${p(x)} + ${p(pp)} = ${m*x+pp}`,on?`On trouve bien ${y} : C est sur la droite.`:`${m*x+pp} ≠ ${y} : C n’est pas sur la droite.`]),check:qcm(['Oui','Non'],on?'Oui':'Non')}},
  d=>{const m=nz(-4,4),pp=int(-6,6),x=int(-4,4),y=int(-6,6);const q=y-m*x;
   return{enonce:`Donne l’ordonnée à l’origine p de la droite parallèle à (d) : y = ${lin(m,pp)} qui passe par E(${x} ; ${y}).`,indice:'Deux droites parallèles ont le même coefficient directeur.',
-   correction:L([`Même coefficient directeur : m = ${m}`,`p = ${y} − ${m}×${p(x)} = ${q}`,`Équation : y = ${lin(m,q)}`]),check:num(q,1e-9,'p =')}}
+   correction:L([`Même coefficient directeur : m = ${m}`,`p = ${y} − ${p(m)}×${p(x)} = ${q}`,`Équation : y = ${lin(m,q)}`]),check:num(q,1e-9,'p =')}}
 ];
 G['maths-09']=[
  d=>{const x=int(-5,6),y=int(-5,6);let a,b,c,e;do{a=nz(-5,5);b=nz(-5,5);c=nz(-5,5);e=nz(-5,5)}while(a*e-b*c===0||(d===0&&Math.abs(a)!==1&&Math.abs(b)!==1));
