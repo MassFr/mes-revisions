@@ -614,6 +614,176 @@ B['maths-08']=[
 B['maths-10']=[
  ['o','Un rectangle a une aire de 24 m² et sa longueur mesure 2 m de plus que sa largeur. Trouve ses dimensions.','Écris une équation du second degré en x = largeur.','x(x + 2) = 24, donc x² + 2x − 24 = 0.\nΔ = 4 + 96 = 100, √Δ = 10.\nx₁ = (−2 − 10)/2 = −6 (impossible, une longueur est positive) ; x₂ = (−2 + 10)/2 = 4.\nLargeur 4 m, longueur 6 m.']
 ];
+/* ================= AJOUTS DE JANVIER 2027 (cours Moodle) ================= */
+const d1=(v,l,u)=>num(v,0.051/Math.abs(v),l,u);          // réponse au dixième
+const rad=x=>x*Math.PI/180;
+const pif=(n,d)=>{const f=F(n,d);if(f.n===0)return'0';const a=Math.abs(f.n);return(f.n<0?'−':'')+(a===1?'':a)+'π'+(f.d===1?'':'/'+f.d)};
+const TRIP=[[3,4,5],[6,8,10],[5,12,13],[8,15,17],[9,12,15],[12,16,20],[7,24,25]];
+G['maths-11']=[
+ d=>{const ang=int(20,70),L0=int(4,20);const cas=pick(['sin','cos','tan']);
+  const t={sin:{k:'l’hypoténuse BC',q:'AC',f:`sin B = AC / BC`,v:L0*Math.sin(rad(ang)),c:`AC = ${L0} × sin ${ang}°`},
+   cos:{k:'l’hypoténuse BC',q:'AB',f:`cos B = AB / BC`,v:L0*Math.cos(rad(ang)),c:`AB = ${L0} × cos ${ang}°`},
+   tan:{k:'le côté AB',q:'AC',f:`tan B = AC / AB`,v:L0*Math.tan(rad(ang)),c:`AC = ${L0} × tan ${ang}°`}}[cas];
+  return{enonce:`ABC est un triangle rectangle en A. L’angle B mesure ${ang}° et ${t.k} mesure ${L0} cm.\nCalcule ${t.q}, arrondi au dixième de cm.`,indice:'Par rapport à l’angle B : AC est le côté opposé, AB le côté adjacent, BC l’hypoténuse. Puis SOH CAH TOA.',
+   correction:L([t.f,`Donc ${t.c}`,`${t.q} ≈ ${nf(t.v,1)} cm`]),check:d1(t.v,t.q+' =','cm')}},
+ d=>{const hyp=int(8,20),op=int(3,hyp-2);const sn=rnd()<.5;const a=(sn?Math.asin(op/hyp):Math.acos(op/hyp))*180/Math.PI;
+  return{enonce:`ABC est rectangle en A, avec BC = ${hyp} cm et ${sn?'AC':'AB'} = ${op} cm.\nCalcule la mesure de l’angle B, arrondie au degré.`,indice:sn?'AC est opposé à B et BC est l’hypoténuse : utilise le sinus, puis arcsin.':'AB est adjacent à B et BC est l’hypoténuse : utilise le cosinus, puis arccos.',
+   correction:L([`${sn?'sin':'cos'} B = ${op}/${hyp}`,`B = ${sn?'arcsin':'arccos'}(${op}/${hyp}) ≈ ${nf(a,1)}°, soit environ ${Math.round(a)}°`]),check:num(Math.round(a),0.6/Math.round(a),'Angle B =','°')}},
+ d=>{const[a,b,c]=pick(TRIP);const h=rnd()<.5;
+  return{enonce:h?`ABC est rectangle en A, avec AB = ${a} cm et AC = ${b} cm. Calcule BC.`:`ABC est rectangle en A, avec BC = ${c} cm et AB = ${a} cm. Calcule AC.`,indice:'Pythagore : BC² = AB² + AC², où BC est l’hypoténuse.',
+   correction:h?L([`BC² = ${a}² + ${b}² = ${a*a} + ${b*b} = ${c*c}`,`BC = √${c*c} = ${c} cm`]):L([`AC² = BC² − AB² = ${c*c} − ${a*a} = ${b*b}`,`AC = √${b*b} = ${b} cm`]),check:num(h?c:b,1e-9,h?'BC =':'AC =','cm')}},
+ d=>{const[a,b,c]=pick(TRIP);const ok=rnd()<.5;const c2=ok?c:c+1;const s=a*a+b*b;
+  return{enonce:`Un triangle a pour côtés ${a} cm, ${b} cm et ${c2} cm. Est-il rectangle ?`,indice:'Compare le carré du plus grand côté avec la somme des carrés des deux autres.',
+   correction:L([`${c2}² = ${c2*c2} et ${a}² + ${b}² = ${s}`,ok?'Les deux résultats sont égaux : d’après la réciproque de Pythagore, le triangle est rectangle.':'Les deux résultats sont différents : le triangle n’est pas rectangle.']),check:qcm(['Oui','Non'],ok?'Oui':'Non')}},
+ d=>{const[a,b,c]=pick(TRIP.slice(0,4));const g=F(a,c),r=F(b,c);
+  return{enonce:`a est un angle aigu et cos a = ${fs(g)}. Calcule sin a (valeur exacte).`,indice:'cos² a + sin² a = 1, et le sinus d’un angle aigu est positif.',
+   correction:L([`sin² a = 1 − (${fs(g)})² = 1 − ${g.n*g.n}/${g.d*g.d} = ${r.n*r.n}/${r.d*r.d}`,`sin a est positif, donc sin a = ${fs(r)}`]),check:num(fv(r),1e-3,'sin a =')}},
+ d=>{const T={30:['√3/2','1/2','√3/3'],45:['√2/2','√2/2','1'],60:['1/2','√3/2','√3']};const a=pick([30,45,60]),i=int(0,2);const good=T[a][i];
+  const autres=shuffle(['√3/2','1/2','√2/2','√3','√3/3','1'].filter(x=>x!==good)).slice(0,3);
+  return{enonce:`Quelle est la valeur exacte de ${['cos','sin','tan'][i]} ${a}° ?`,indice:'Revois le tableau des valeurs exactes de la fiche.',correction:`Pour ${a}° : cos = ${T[a][0]} ; sin = ${T[a][1]} ; tan = ${T[a][2]}.`,check:qcm([good,...autres],good)}}
+];
+const ANG=[[1,6,'√3/2','1/2'],[1,4,'√2/2','√2/2'],[1,3,'1/2','√3/2'],[1,2,'0','1'],[2,3,'−1/2','√3/2'],[3,4,'−√2/2','√2/2'],[5,6,'−√3/2','1/2'],[1,1,'−1','0']];
+G['maths-12']=[
+ d=>{const a=pick(d===0?[30,45,60,90,180]:[30,45,60,90,120,135,150,210,240,270,300,330]);const good=pif(a,180);
+  const c=[...new Set([pif(a,360),pif(a,90),pif(a+30,180),pif(a+45,180),pif(a+15,180)])].filter(x=>x!==good).slice(0,3);
+  return{enonce:`Convertis ${a}° en radians.`,indice:'180° = π radians : multiplie par π/180.',correction:`${a} × π/180 = ${good}`,check:qcm([good,...c],good)}},
+ d=>{const[n,q]=pick([[1,6],[1,4],[1,3],[2,3],[3,4],[5,6],[3,2],[5,4],[7,6],[4,3]]);const v=n*180/q;
+  return{enonce:`Convertis ${pif(n,q)} radians en degrés.`,indice:'π radians = 180°.',correction:`${pif(n,q)} = ${n===1?'':n+' × '}180 / ${q} = ${v}°`,check:num(v,1e-9,'Angle','°')}},
+ d=>{const[n,q]=pick([[1,3],[1,4],[1,6],[2,3],[3,4],[5,6],[-1,3],[-1,4],[-2,3],[-5,6]]);const k=nz(d===0?-2:-5,d===0?2:5);const N=n+2*k*q;const good=pif(n,q);
+  const c=[...new Set([pif(-n,q),pif(n>0?n-q:n+q,q),pif(n>0?q-n:-q-n,q),pif(n+2*q,q)])].filter(x=>x!==good).slice(0,3);
+  return{enonce:`Donne la mesure principale de l’angle ${pif(N,q)}.`,indice:'Ajoute ou retire des tours complets (2π) jusqu’à arriver dans ]−π ; π].',
+   correction:L([`${pif(N,q)} ${k>0?'−':'+'} ${Math.abs(k)} × 2π = ${good}`,`${good} est bien dans ]−π ; π].`]),check:qcm([good,...c],good)}},
+ d=>{const[n,q,c,s]=pick(d===0?ANG.slice(0,4):ANG);const co=rnd()<.5;const good=co?c:s;
+  const aut=shuffle(['√3/2','1/2','√2/2','−1/2','−√3/2','−√2/2','0','1','−1'].filter(x=>x!==good)).slice(0,3);
+  return{enonce:`Quelle est la valeur de ${co?'cos':'sin'}(${pif(n,q)}) ?`,indice:'Place le point sur le cercle : le cosinus est l’abscisse, le sinus est l’ordonnée.',correction:`Au point ${pif(n,q)} : cos = ${c} et sin = ${s}.`,check:qcm([good,...aut],good)}},
+ d=>{const[e,good,w]=pick([['cos(−x)','cos x','la fonction cosinus est paire'],['sin(−x)','−sin x','la fonction sinus est impaire'],['cos(π − x)','−cos x','les deux points sont symétriques par rapport à l’axe vertical'],['sin(π − x)','sin x','les deux points ont la même ordonnée'],['cos(π + x)','−cos x','les deux points sont symétriques par rapport à O'],['sin(π + x)','−sin x','les deux points sont symétriques par rapport à O'],['cos(π/2 − x)','sin x','sinus et cosinus s’échangent pour des angles complémentaires'],['sin(π/2 − x)','cos x','sinus et cosinus s’échangent pour des angles complémentaires']]);
+  return{enonce:`Simplifie : ${e}`,indice:'Dessine le cercle trigonométrique et place les deux points.',correction:`${e} = ${good}, car ${w}.`,check:qcm(['cos x','−cos x','sin x','−sin x'],good)}},
+ d=>{const[a,b,c]=pick(TRIP.slice(0,4));const g=F(a,c);const neg1=rnd()<.5;const r=F(neg1?-b:b,c);
+  return{enonce:`cos x = ${fs(g)} et x est dans l’intervalle ${neg1?'[−π ; 0]':'[0 ; π]'}. Calcule sin x (valeur exacte).`,indice:'cos² x + sin² x = 1, puis choisis le signe selon la position du point.',
+   correction:L([`sin² x = 1 − ${g.n*g.n}/${g.d*g.d} = ${r.n*r.n}/${r.d*r.d}`,neg1?'Entre −π et 0, le sinus est négatif.':'Entre 0 et π, le sinus est positif.',`sin x = ${fs(r)}`]),check:num(fv(r),1e-3,'sin x =')}},
+ d=>{const m=int(2,9),s=rnd()<.5;const good=s?`${m}cos(${m}x)`:`−${m}sin(${m}x)`;const c=s?[`cos(${m}x)`,`−${m}cos(${m}x)`,`${m}sin(${m}x)`]:[`${m}sin(${m}x)`,`−sin(${m}x)`,`${m}cos(${m}x)`];
+  return{enonce:`Donne la dérivée de f(x) = ${s?'sin':'cos'}(${m}x).`,indice:s?'(sin u)′ = u′ × cos u':'(cos u)′ = −u′ × sin u',correction:`u(x) = ${m}x, donc u′(x) = ${m} et f′(x) = ${good}.`,check:qcm([good,...c],good)}}
+];
+G['maths-13']=[
+ d=>{let a,b,c,e,g,h,N,D;do{a=int(2,9);b=int(2,9);c=int(2,9);e=int(2,9);g=int(2,9);h=int(2,9);N=fmul(F(a,b),F(c,e));D=fsub(F(a,b),F(g,h))}while(D.n===0||F(a,b).d===1||F(c,e).d===1||F(g,h).d===1);const R=fdiv(N,D);
+  return{enonce:`Calcule A = N / D, avec :\nN = ${a}/${b} × ${c}/${e}\nD = ${a}/${b} − ${g}/${h}\nDonne le résultat sous forme de fraction irréductible.`,indice:'Calcule N, puis D (même dénominateur), puis multiplie N par l’inverse de D.',
+   correction:L([`N = ${a*c}/${b*e}${N.d===b*e?'':' = '+fs(N)}`,`D = ${a*h}/${b*h} − ${g*b}/${b*h} = ${fs(D)}`,`A = ${fsp(N)} ÷ ${fsp(D)} = ${fs(R)}`]),check:num(fv(R),1e-3,'A =')}},
+ d=>{const q=pick([4,8,5]);let n;do n=int(11,90);while(n%q===0);const s=rnd()<.7?-1:1;const v=s*n/q;
+  return{enonce:`Quelle est la partie entière de ${nf(v,3)} ?`,indice:'C’est le plus grand entier inférieur ou égal au nombre. Attention aux nombres négatifs.',correction:`${neg(Math.floor(v))} ≤ ${nf(v,3)} < ${neg(Math.floor(v)+1)}, donc la partie entière est ${neg(Math.floor(v))}.`,check:num(Math.floor(v),1e-9,'Partie entière')}},
+ d=>{const k=int(2,d===0?5:9),m=pick([2,3,5,6,7]);
+  return{enonce:`Écris √${k*k*m} sous la forme a√b, avec b le plus petit entier possible.`,indice:'Cherche le plus grand carré parfait (4, 9, 16, 25, 36…) qui divise le nombre.',correction:`√${k*k*m} = √(${k*k} × ${m}) = ${k}√${m}`,check:nums([{label:'a',value:k},{label:'b',value:m}],1e-9)}},
+ d=>{const r=pick([1.5,2,2.5,3,4]),ad=int(2,8)*2,de=int(2,9)*2;
+  return{enonce:`Dans le triangle ABC, D est sur [AB], E est sur [AC] et (DE) est parallèle à (BC).\nAD = ${ad} cm, AB = ${nf(ad*r)} cm et DE = ${de} cm. Calcule BC.`,indice:'Thalès : AD/AB = AE/AC = DE/BC.',
+   correction:L([`AD/AB = DE/BC, donc ${ad}/${nf(ad*r)} = ${de}/BC`,`BC = ${de} × ${nf(ad*r)} / ${ad} = ${nf(de*r)} cm`]),check:num(de*r,1e-6,'BC =','cm')}},
+ d=>{const a=pick([1,-1,2,-2]),x1=int(-5,2),x2=x1+int(1,5);const b=-a*(x1+x2),c=a*x1*x2;const sup0=rnd()<.5;const ext=(a>0)===sup0;
+  const E1=`]−∞ ; ${neg(x1)}[ ∪ ]${neg(x2)} ; +∞[`,I1=`]${neg(x1)} ; ${neg(x2)}[`;const good=ext?E1:I1;
+  return{enonce:`Résous dans ℝ : ${poly([a,b,c])} ${sup0?'>':'<'} 0`,indice:'Cherche les racines, puis utilise le signe de a : le trinôme est du signe de a à l’extérieur des racines.',
+   correction:L([`Racines : ${neg(x1)} et ${neg(x2)} (Δ = ${b*b-4*a*c})`,`a = ${neg(a)}, donc le trinôme est ${a>0?'positif':'négatif'} à l’extérieur des racines et ${a>0?'négatif':'positif'} entre elles.`,`S = ${good}`]),check:qcm([E1,I1,'ℝ','∅'],good)}},
+ d=>{const q=pick([1,2,3,4,5]),s=pick([1,-1]),inv=rnd()<.5;const m=inv?F(s,q):F(s*q);const r=F(-m.d,m.n);const pp=nz(-6,6);const mx=m.d===1?term(m.n,'x',true):`(${fs(m)})x`;
+  return{enonce:`La droite (d) a pour équation y = ${mx} ${pp<0?'−':'+'} ${Math.abs(pp)}.\nQuel est le coefficient directeur d’une droite perpendiculaire à (d) ?`,indice:'Le produit des deux coefficients directeurs vaut −1.',
+   correction:L([`${fsp(m)} × m′ = −1`,`m′ = ${fs(r)}`]),check:num(fv(r),1e-3,'m′ =')}},
+ d=>{const a=int(2,6),k=int(2,5),r=int(1,7),b=int(1,9);const f2=a*1;
+  return{enonce:`Quelle est la forme factorisée de (x − ${r})(${a}x + ${b}) + ${k}(x − ${r}) ?`,indice:`Le facteur commun est (x − ${r}).`,correction:L([`(x − ${r}) × [(${a}x + ${b}) + ${k}]`,`= (x − ${r})(${f2}x + ${b+k})`]),check:qcm([`(x − ${r})(${a}x + ${b+k})`,`(x − ${r})(${a+k}x + ${b})`,`(x + ${r})(${a}x + ${b+k})`,`${k}(x − ${r})(${a}x + ${b})`],`(x − ${r})(${a}x + ${b+k})`)}}
+];
+const LIAIS=[['O–H',[3580,3620],'un alcool'],['C–H',[2820,2980],'un alcane'],['C=O',[1705,1745],'une cétone, un aldéhyde, un acide ou un ester'],['C=C',[1645,1655],'un alcène'],['C–O',[1050,1280],'un alcool, un acide ou un ester']];
+G['chimie-08']=[
+ d=>{const[t,a]=pick([[100,0],[10,1],[1,2],[50,0.301],[25,0.602],[20,0.699],[5,1.301]]);
+  return{enonce:`La transmittance d’une solution est T = ${t} %. Calcule son absorbance A (à 0,01 près).`,indice:'A = −log T, avec T écrit en nombre décimal (ex. 10 % = 0,1).',correction:`A = −log(${nf(t/100)}) = ${nf(a,2)}`,check:num(a,a?0.02:1e-9,'A =')}},
+ d=>{const a=pick([1,2,3,0.5,1.5]);const v=100*10**-a;return{enonce:`Une solution a une absorbance A = ${nf(a)}. Quelle est sa transmittance, en % ?`,indice:'T = 10⁻ᴬ, puis multiplie par 100.',correction:`T = 10^(−${nf(a)}) = ${nf(v/100,4)}, soit ${nf(v,2)} %.`,check:num(v,0.02,'T =','%')}},
+ d=>{const e=int(2,20)*500,l=d===2?pick([1,2]):1,c=int(1,9)*1e-5,A=e*l*c;const w=pick(['A','C']);
+  return w==='A'?{enonce:`Une espèce a un coefficient ε = ${e} L·mol⁻¹·cm⁻¹. La cuve mesure ${l} cm et la concentration est C = ${sci(c)} mol/L. Calcule l’absorbance A.`,indice:'Loi de Beer-Lambert : A = ε × l × C.',correction:`A = ${e} × ${l} × ${sci(c)} = ${nf(A,3)} (sans unité)`,check:num(A,0.02,'A =')}
+   :{enonce:`On mesure A = ${nf(A,4)} dans une cuve de ${l} cm, avec ε = ${e} L·mol⁻¹·cm⁻¹. Calcule la concentration C en mol/L.`,indice:'A = ε × l × C, donc C = A / (ε × l).',correction:`C = ${nf(A,4)} / (${e} × ${l}) = ${sci(c)} mol/L`,check:num(c,0.02,'C =','mol/L')}},
+ d=>{const[n,[a,b],f]=pick(LIAIS);const s=Math.round(int(a,b)/5)*5;const aut=shuffle(LIAIS.map(x=>x[0]).filter(x=>x!==n)).slice(0,3);
+  return{enonce:`Un spectre infrarouge montre un pic à ${s} cm⁻¹. Quelle liaison peut-il révéler ?`,indice:'O–H vers 3600, C–H vers 2900, C=O vers 1700, C=C vers 1650, C–O entre 1000 et 1300.',correction:`À ${s} cm⁻¹ on attend la liaison ${n}, présente par exemple dans ${f}.`,check:qcm([n,...aut],n)}},
+ d=>{const l=pick([2,2.5,4,5,8,10,20]);return{enonce:`Une radiation infrarouge a une longueur d’onde de ${nf(l)} µm. Calcule son nombre d’onde σ en cm⁻¹.`,indice:'σ = 1/λ avec λ en cm. 1 µm = 10⁻⁴ cm.',correction:L([`λ = ${nf(l)} × 10⁻⁴ cm`,`σ = 1/λ = 10⁴ / ${nf(l)} = ${nf(1e4/l)} cm⁻¹`]),check:num(1e4/l,0.005,'σ =','cm⁻¹')}},
+ d=>{const P=[['bleu','jaune'],['cyan','rouge'],['vert','rose-violet']];const[a,b]=shuffle(pick(P));const aut=shuffle(P.flat().filter(x=>x!==a&&x!==b)).slice(0,3);
+  return{enonce:`Une solution absorbe surtout la lumière de couleur ${a}. De quelle couleur la voit-on ?`,indice:'On voit la couleur complémentaire de celle qui est absorbée.',correction:`La couleur complémentaire de ${a} est ${b}.`,check:qcm([b,...aut],b)}}
+];
+const nbCod=aa=>Object.values(CODE).filter(x=>x===aa).length;
+G['bio-03'].push(d=>{const n=d===0?2:3;const aas=shuffle([...new Set(Object.values(CODE))].filter(x=>x!=='STOP'&&x!=='Met')).slice(0,n);const ns=aas.map(nbCod);const tot=ns.reduce((a,b)=>a*b,1)*3;
+  return{enonce:`Une protéine a pour séquence Met-${aas.join('-')}, puis la traduction s’arrête.\nNombre de codons possibles : Met 1 ; ${aas.map((a,i)=>a+' '+ns[i]).join(' ; ')} ; stop 3.\nCombien d’ARNm différents peuvent la coder ?`,indice:'Multiplie le nombre de codons possibles pour chaque position, codon stop compris.',
+   correction:L([`1 × ${ns.join(' × ')} × 3 = ${tot}`,'Le code génétique est redondant : on ne peut donc pas retrouver avec certitude la séquence du gène à partir de la protéine.']),check:num(tot,1e-9,'Nombre d’ARNm')}});
+G['bio-05'].push(
+ d=>{let c,i,b,m;const want=pick(['silencieuse','faux-sens','non-sens']);let g;do{c=pick(SENSE);i=int(0,2);b=pick(['A','U','G','C'].filter(x=>x!==c[i]));m=c.slice(0,i)+b+c.slice(i+1);g=CODE[m]==='STOP'?'non-sens':CODE[m]===CODE[c]?'silencieuse':'faux-sens'}while(g!==want);
+  const f=x=>CODE[x]==='STOP'?'stop':CODE[x];
+  return{enonce:`Une substitution transforme le codon ${c} de l’ARNm en ${m}.\nCode génétique : ${c} = ${f(c)} ; ${m} = ${f(m)}.\nDe quel type de mutation s’agit-il : silencieuse, faux-sens ou non-sens ?`,indice:'Compare l’acide aminé avant et après la mutation.',
+   correction:`${f(c)} → ${f(m)} : mutation ${g}. ${{silencieuse:'L’acide aminé ne change pas.','faux-sens':'Un acide aminé est remplacé par un autre.','non-sens':'Un codon stop apparaît, la protéine est plus courte.'}[g]}`,check:qcm(['silencieuse','faux-sens','non-sens'],g)}},
+ d=>{const n=int(2,d===0?4:6);return{enonce:`Une espèce a 2n = ${2*n} chromosomes. Sans tenir compte des crossing-over, combien d’œufs génétiquement différents un couple peut-il produire ?`,indice:'Chaque parent fait 2ⁿ gamètes différents, et la fécondation les réunit au hasard.',
+  correction:L([`Chaque parent : 2${sup(n)} = ${2**n} gamètes différents`,`Œufs : ${2**n} × ${2**n} = ${4**n}`]),check:num(4**n,1e-9,'Œufs possibles')}},
+ d=>{const[a,c,w]=pick([['trisomie 21',47,'un chromosome 21 en plus'],['trisomie 18',47,'un chromosome 18 en plus'],['monosomie X0 (syndrome de Turner)',45,'un seul chromosome sexuel'],['formule XXY (syndrome de Klinefelter)',47,'un chromosome sexuel en plus']]);
+  return{enonce:`Combien de chromosomes compte-t-on sur le caryotype d’une personne avec une ${a} ?`,indice:'Un caryotype humain habituel compte 46 chromosomes.',correction:`${w[0].toUpperCase()+w.slice(1)} : ${c} chromosomes au lieu de 46.`,check:num(c,1e-9,'Chromosomes')}}
+);
+G['bio-06'].push(
+ d=>{const P=['A/A','A/O','B/B','B/O','A/B','O/O'];const a=pick(P),b=pick(P);const ph=g=>{const s=new Set(g);return s.has('A')&&s.has('B')?'AB':s.has('A')?'A':s.has('B')?'B':'O'};
+  const kids=[];for(const x of a.split('/'))for(const y of b.split('/'))kids.push(ph([x,y]));const q=pick(['A','B','AB','O']);const v=kids.filter(k=>k===q).length*25;
+  return{enonce:`Groupes sanguins : un parent est ${a}, l’autre est ${b}.\nQuelle est la probabilité, en %, d’avoir un enfant de groupe [${q}] ?`,indice:'Fais l’échiquier de Punnett. A et B sont codominants, O est récessif.',
+   correction:L([`Les 4 cases de l’échiquier : ${kids.map(k=>'['+k+']').join(', ')}`,`[${q}] : ${v/25} case${v>25?'s':''} sur 4, soit ${v} %`]),check:num(v,1e-9,'Probabilité','%')}},
+ d=>{const N=int(5,40)*16;const[t,k]=pick([['[AB]',9],['[Ab]',3],['[aB]',3],['[ab]',1]]);
+  return{enonce:`On croise deux F1 doubles hétérozygotes A/a B/b, avec des gènes indépendants. On obtient ${N} descendants.\nCombien de descendants ${t} attend-on ?`,indice:'En F2 : 9/16 [AB], 3/16 [Ab], 3/16 [aB], 1/16 [ab].',correction:`${N} × ${k}/16 = ${N*k/16}`,check:num(N*k/16,1e-9,'Descendants')}},
+ d=>{const r=int(1,20),T=int(2,10)*200;const rec=T*r/100;const x=Math.round(rec/2),y=rec-x,p1=Math.floor((T-rec)/2),p2=T-rec-p1;
+  return{enonce:`Test-cross d’un double hétérozygote dont les parents étaient [GL] et [nv] :\n[GL] : ${p1}  ·  [nv] : ${p2}  ·  [nL] : ${x}  ·  [Gv] : ${y}\nQuel est le pourcentage de recombinés ?`,indice:'Les recombinés sont les phénotypes différents de ceux des parents : [nL] et [Gv].',
+   correction:L([`Recombinés : ${x} + ${y} = ${rec} sur ${T}`,`${rec} / ${T} × 100 = ${r} %`,'Les recombinés sont minoritaires : les gènes sont liés, avec crossing-over.']),check:num(r,1e-6,'Recombinés','%')}},
+ d=>{const N=int(5,40)*4;const q=pick([['roses',2],['rouges',1],['blanches',1]]);
+  return{enonce:`Chez une fleur, le rouge (R/R) et le blanc (B/B) ont une dominance incomplète : les hybrides R/B sont roses. On croise deux plantes roses et on obtient ${N} plantes.\nCombien de plantes ${q[0]} attend-on ?`,indice:'Échiquier : 1/4 R/R, 2/4 R/B, 1/4 B/B.',correction:`${N} × ${q[1]}/4 = ${N*q[1]/4} plantes ${q[0]}`,check:num(N*q[1]/4,1e-9,'Plantes')}},
+ d=>{const[e,v,c]=pick([['Une femme porteuse saine de l’hémophilie a un enfant avec un homme non atteint. Quelle est la probabilité qu’un de leurs fils soit atteint ?',50,'Le fils reçoit Y de son père et l’un des deux X de sa mère : 1 chance sur 2 de recevoir le X muté.'],['Un homme hémophile a un enfant avec une femme non porteuse. Quelle est la probabilité qu’une de leurs filles soit porteuse ?',100,'Chaque fille reçoit forcément le X de son père, qui porte l’allèle muté.'],['Un homme daltonien a un enfant avec une femme non porteuse. Quelle est la probabilité qu’un de leurs fils soit daltonien ?',0,'Un fils reçoit le Y de son père et un X normal de sa mère.'],['Deux parents sains sont porteurs de l’allèle récessif de la mucoviscidose. Quelle est la probabilité que leur prochain enfant soit malade ?',25,'M/m × M/m : 1 case sur 4 est m/m.']]);
+  return{enonce:e+'\nRéponds en %.',indice:'Écris les génotypes des parents, puis l’échiquier de Punnett.',correction:`${c} Réponse : ${v} %.`,check:num(v,1e-9,'Probabilité','%')}}
+);
+B['maths-11']=[
+ ['q','Dans un triangle rectangle, le cosinus d’un angle aigu est égal à :',['côté adjacent / hypoténuse','côté opposé / hypoténuse','côté opposé / côté adjacent','hypoténuse / côté adjacent'],'CAH : Cosinus = Adjacent / Hypoténuse.'],
+ ['q','On connaît le côté adjacent à un angle et on cherche le côté opposé. Quelle relation utiliser ?',['La tangente','Le sinus','Le cosinus','Le théorème de Thalès'],'TOA : Tangente = Opposé / Adjacent.'],
+ ['q','Dans ABC rectangle en A, sin C est égal à :',['cos B','sin B','tan B','1 − cos B'],'B et C sont complémentaires : ils échangent leur sinus et leur cosinus.'],
+ ['o','La foudre a cassé un arbre à 2 m du sol. La cime touche le sol à 7 m du pied. Quelle était la hauteur de l’arbre, à 0,1 m près ?','Le morceau tombé est l’hypoténuse d’un triangle rectangle.','On suppose l’arbre vertical et le sol horizontal.\nLongueur du morceau tombé : √(2² + 7²) = √53 ≈ 7,28 m.\nHauteur : 2 + 7,28 ≈ 9,3 m.'],
+ ['o','Démontre que cos² a + sin² a = 1 dans un triangle ABC rectangle en A, avec a l’angle B.','Écris cos a et sin a avec les côtés, puis utilise Pythagore.','cos a = AB/BC et sin a = AC/BC.\ncos² a + sin² a = (AB² + AC²)/BC².\nD’après Pythagore, AB² + AC² = BC², donc la somme vaut 1.']
+];
+B['maths-12']=[
+ ['q','Sur le cercle trigonométrique, le cosinus d’un angle est :',['l’abscisse du point','l’ordonnée du point','le rayon du cercle','la longueur de l’arc'],'Cosinus = abscisse, sinus = ordonnée.'],
+ ['q','Les solutions de sin x = 1/2 dans ]−π ; π] sont :',['π/6 et 5π/6','π/6 et −π/6','π/3 et 2π/3','π/3 et −π/3'],'sin(π/6) = 1/2 et sin(π − π/6) = sin(5π/6) = 1/2.'],
+ ['q','Les solutions de cos x = 1/2 dans ]−π ; π] sont :',['π/3 et −π/3','π/6 et −π/6','π/3 et 2π/3','π/6 et 5π/6'],'cos(π/3) = 1/2, et cosinus est paire, donc −π/3 convient aussi.'],
+ ['q','La période des fonctions sinus et cosinus est :',['2π','π','π/2','1'],'Après un tour complet (2π), on revient au même point du cercle.'],
+ ['o','Résous dans ℝ l’équation cos x = sin x.','Quels points du cercle ont leur abscisse égale à leur ordonnée ?','Les points dont l’abscisse est égale à l’ordonnée sont sur la droite y = x : ils correspondent à π/4 et −3π/4.\nS = { π/4 + kπ, k entier }.'],
+ ['o','Montre que f(x) = cos⁴ x − sin⁴ x + 2 sin² x est constante.','a⁴ − b⁴ = (a² + b²)(a² − b²).','cos⁴ x − sin⁴ x = (cos² x + sin² x)(cos² x − sin² x) = cos² x − sin² x.\nDonc f(x) = cos² x − sin² x + 2 sin² x = cos² x + sin² x = 1.'],
+ ['o','Simplifie A = cos(x − π) − sin(π − x) + cos(π + x) − sin(−x).','Utilise les angles associés pour chaque terme.','cos(x − π) = −cos x ; sin(π − x) = sin x ; cos(π + x) = −cos x ; sin(−x) = −sin x.\nA = −cos x − sin x − cos x + sin x = −2 cos x.']
+];
+B['maths-13']=[
+ ['q','Combien de solutions a le système 2x + y = 5 et −6x − 3y = −15 ?',['Une infinité','Aucune','Une seule','Deux'],'La 2ᵉ équation est la 1ʳᵉ multipliée par −3 : tous les points de la droite y = 5 − 2x conviennent.'],
+ ['q','L’ensemble des solutions de x² − 2x + 3 > 0 est :',['ℝ','∅',']−1 ; 3[','{1 ; 3}'],'Δ = 4 − 12 = −8 < 0 et a = 1 > 0 : le trinôme est toujours strictement positif.'],
+ ['o','Écris c = √48 / (3 − √48) sans racine carrée au dénominateur.','Simplifie √48, puis multiplie en haut et en bas par l’expression conjuguée.','√48 = 4√3.\nc = 4√3(3 + 4√3) / (3² − (4√3)²) = (12√3 + 48) / (9 − 48) = (12√3 + 48) / (−39)\nOn divise par 3 : c = −(4√3 + 16) / 13.'],
+ ['o','Factorise D = (x − 4)² − (x² − 16).','x² − 16 est une différence de deux carrés.','x² − 16 = (x − 4)(x + 4).\nD = (x − 4)[(x − 4) − (x + 4)] = (x − 4) × (−8) = −8(x − 4).'],
+ ['o','Xavier et Yann ont 34 ans à eux deux. Dans 7 ans, Xavier aura le triple de l’âge de Yann. Trouve leurs âges.','x + y = 34, puis écris la situation dans 7 ans.','x + y = 34 et x + 7 = 3(y + 7), donc x = 3y + 14.\nOn remplace : 3y + 14 + y = 34, donc 4y = 20 et y = 5.\nx = 29. Xavier a 29 ans et Yann 5 ans. Vérification : 36 = 3 × 12.'],
+ ['o','Un train a 2 locomotives identiques et 10 wagons-citernes identiques : il mesure 152 m. Avec 1 locomotive et 12 wagons, il mesure 160 m. Trouve la longueur d’une locomotive et celle d’un wagon.','Pose x pour la locomotive et y pour le wagon.','2x + 10y = 152 et x + 12y = 160.\nx = 160 − 12y, donc 320 − 24y + 10y = 152, donc 14y = 168 et y = 12.\nx = 160 − 144 = 16. Une locomotive mesure 16 m et un wagon 12 m.'],
+ ['o','On donne (d₁) : y = 2x − 1 et (d₂) : y = −x + 5. Trouve leur point d’intersection, puis l’équation de la droite perpendiculaire à (d₂) qui passe par B(0 ; 2).','À l’intersection, les deux ordonnées sont égales. Pour la perpendiculaire : m × m′ = −1.','2x − 1 = −x + 5, donc 3x = 6, x = 2 et y = 3 : le point est (2 ; 3).\nm₂ = −1, donc m′ = 1. La droite passe par B(0 ; 2) : y = x + 2.']
+];
+B['chimie-08']=[
+ ['q','Que représente chaque pic d’un spectre infrarouge ?',['La vibration d’une liaison','La masse d’un atome','Une couleur absorbée','La concentration'],'Chaque pic correspond à un mode de vibration d’une liaison de la molécule.'],
+ ['q','Selon la loi de Beer-Lambert, si on double la concentration, l’absorbance :',['double','est divisée par deux','ne change pas','est multipliée par quatre'],'A = ε × l × C : A est proportionnelle à C.'],
+ ['q','Le spectre IR d’une molécule montre un pic fort vers 1720 cm⁻¹, mais rien vers 3600 cm⁻¹. Elle peut être :',['une cétone','un alcool','un alcane','un alcène'],'1720 cm⁻¹ : liaison C=O. Pas de pic O–H : ce n’est pas un alcool.'],
+ ['q','Quel domaine correspond à des longueurs d’onde de 200 à 400 nm ?',['L’ultraviolet','Le visible','L’infrarouge','La RMN'],'UV : 200 à 400 nm ; visible : 400 à 800 nm.'],
+ ['o','Cite les conditions de validité de la loi de Beer-Lambert.','Pense à la lumière, à la solution et au soluté.','La lumière est monochromatique, la solution est diluée (environ 10⁻⁴ mol/L) et homogène, et le soluté ne réagit pas sous l’effet de la lumière.'],
+ ['o','On oxyde l’éthanol en éthanal. Comment le spectre infrarouge montre-t-il que la réaction a eu lieu ?','Compare les liaisons des deux molécules.','L’éthanol possède une liaison O–H (vers 3600 cm⁻¹) et une liaison C–O (1000 à 1300 cm⁻¹). L’éthanal possède une liaison C=O (1700 à 1750 cm⁻¹) et pas de O–H. On voit donc disparaître le pic O–H et apparaître le pic C=O.']
+];
+B['francais-04']=[
+ ['q','Que signifie le A de P.A.I.R. ?',['Argument','Analyse','Accroche','Avis'],'P.A.I.R. : Présentation, Argument, Illustration, Résumé.'],
+ ['q','« Dans quelle mesure les réseaux sociaux rapprochent-ils les gens ? » Ce sujet demande de :',['discuter','étayer','réfuter','résumer'],'« Dans quelle mesure » invite à peser le pour puis le contre.'],
+ ['q','« Le sport rend toujours meilleur. Réfutez ce jugement. » Tu dois donner :',['seulement des arguments contre','seulement des arguments pour','le pour puis le contre','un résumé du texte'],'Réfuter, c’est développer uniquement des arguments à l’encontre de la thèse.'],
+ ['q','« Voyager ouvre l’esprit. Étayez cette idée. » Tu dois donner :',['seulement des arguments pour','seulement des arguments contre','le pour puis le contre','ton avis, sans argument'],'Étayer, c’est soutenir la thèse, même si on n’est pas tout à fait d’accord.'],
+ ['q','Combien d’idées traite-t-on dans un paragraphe argumenté ?',['Une seule','Deux','Trois','Autant qu’on veut'],'Chaque nouvelle idée doit avoir son propre paragraphe.'],
+ ['q','Pour l’examen blanc, combien de temps le professeur conseille-t-il de consacrer à la discussion ?',['1 h 30','30 minutes','2 h 30','3 heures'],'L’épreuve dure 3 heures : 1 h 30 pour le résumé et 1 h 30 pour la discussion.'],
+ ['o','Rédige un paragraphe argumenté : explique ce qui te plaît au cinéma.','Suis P.A.I.R. et garde une seule idée.','Exemple : (P) Le cinéma est d’abord un moyen de s’évader. (A) Pendant deux heures, le film nous fait oublier nos soucis, car la salle obscure et le grand écran captent toute notre attention. (I) Devant un film d’aventures comme Indiana Jones, par exemple, on voyage dans des pays lointains sans quitter son fauteuil. (R) Le cinéma offre donc une vraie parenthèse dans la vie quotidienne.\nVérifie : une seule idée, un argument, un exemple précis, une phrase de conclusion.'],
+ ['o','Propose un plan pour ce sujet : « Faut-il interdire le téléphone à l’école ? »','C’est une discussion : deux parties et une transition.','Exemple : 1. L’interdiction a des avantages : meilleure attention en classe, plus d’échanges entre élèves, moins de harcèlement en ligne. Transition : mais interdire suffit-il pour éduquer ? 2. Elle a des limites : le téléphone peut servir à apprendre, et les élèves doivent apprendre à l’utiliser seuls. Conclusion : plutôt un usage encadré qu’une interdiction totale.'],
+ ['o','Quelle est la différence entre un argument et un exemple ?','L’un explique, l’autre montre.','L’argument est une raison qui justifie l’idée. L’exemple est un cas concret qui illustre l’argument. Un exemple seul ne prouve rien.']
+];
+B['bio-03'].push(
+ ['q','Chez les eucaryotes, sur le brin codant, un intron commence et finit en général par :',['GT … AG','AT … TG','TA … GC','AG … GT'],'GT au début et AG à la fin (GU et AG sur l’ARN).'],
+ ['q','Un intron de 14 nucléotides n’est pas retiré de l’ARNm. Que se passe-t-il ?',['Le cadre de lecture est décalé','La protéine ne change pas','Un seul acide aminé change','L’ADN est détruit'],'14 n’est pas un multiple de 3 : tous les codons lus après sont décalés.'],
+ ['o','Le codon AUG de départ d’un ARNm est détruit par une mutation. Un second AUG se trouve plus loin, dans le même cadre de lecture. Quelle protéine obtient-on ?','Où le ribosome peut-il commencer ?','Le ribosome peut commencer au second AUG. La protéine est plus courte : il lui manque les premiers acides aminés, mais la suite est identique car le cadre de lecture est conservé. Elle risque de mal fonctionner.']);
+B['bio-05'].push(
+ ['q','Une mutation transmissible aux enfants touche :',['une cellule germinale','une cellule de la peau','une cellule du foie','un globule blanc'],'Seules les mutations des cellules germinales, à l’origine des gamètes, passent à la descendance.'],
+ ['q','À quoi sert la colchicine quand on réalise un caryotype ?',['À bloquer les cellules en métaphase','À colorer les chromosomes','À couper l’ADN','À déclencher la méiose'],'En métaphase, les chromosomes sont bien visibles.'],
+ ['o','Pourquoi la mutation de l’anémie falciforme reste-t-elle fréquente dans certaines régions d’Afrique et d’Asie ?','Pense aux hétérozygotes et au paludisme.','Les homozygotes pour l’allèle muté sont gravement malades. Mais les hétérozygotes résistent au paludisme. Là où cette maladie sévit, ils ont un avantage : ils survivent mieux et transmettent l’allèle.']);
+B['bio-06'].push(
+ ['q','Deux parents sains ont un enfant atteint d’une maladie génétique autosomique. L’allèle de la maladie est :',['récessif','dominant','codominant','porté par le chromosome Y'],'Les parents portent l’allèle sans l’exprimer : il est récessif, et ils sont hétérozygotes.'],
+ ['o','Des navets longs croisés avec des navets ronds donnent 100 % de navets ovales. Deux navets ovales croisés entre eux donnent 121 longs, 243 ovales et 119 ronds. Explique.','Calcule les proportions du second croisement.','Longs et ronds sont homozygotes (L/L et R/R) et les ovales sont hétérozygotes (L/R). Le second croisement donne environ 25 % longs, 50 % ovales et 25 % ronds, soit 1 : 2 : 1. Aucun allèle ne domine l’autre : le corrigé du cours parle d’allèles codominants.']);
+
 /* ================= MOTEUR ================= */
 function fromBank(it){
   if(it[0]==='q'){const good=it[2][0];return{enonce:it[1],indice:'',correction:`Bonne réponse : ${good}.\n${it[3]}`,check:qcm(it[2],good),bank:true}}
@@ -661,9 +831,9 @@ function versQcm(ex,id){
   if(ck.type==='num'){
     const v=ck.value,u=ck.fields[0].unit?' '+ck.fields[0].unit:'';
     const frac=x=>{if(!maths||Number.isInteger(v))return null;for(let q=2;q<=60;q++){const r=Math.round(x*q);if(Math.abs(r/q-x)<1e-9){let a=Math.abs(r),b=q;while(b){[a,b]=[b,a%b]}return q/a===1?String(r/a):`${r/a}/${q/a}`}}return null};
-    const f=x=>mn(frac(x)||sig(x,3))+u;const good=f(v);
-    const cand=Number.isInteger(v)&&Math.abs(v)<1000?shuffle([-v,v*2,v+1,v-1,v+2,v-2,v*10,v+10,v-10]):shuffle([-v,v*10,v/10,v*2,v/2,v+1,v-1,v*1.5,v+2,v-2,v*100,v/100]);const out=[];
-    for(const x of cand){if(!isFinite(x)||close(x,v,0.02)||(frac(v)&&!frac(x))||(!maths&&v>0&&x<=0))continue;const t=f(x);if(t!==good&&!out.includes(t))out.push(t);if(out.length===3)break}
+    const f=x=>mn(frac(x)||(Number.isInteger(x)&&Math.abs(x)<1e6?String(x):sig(x,3)))+u;const good=f(v);const pct=u===' %';
+    const cand=Number.isInteger(v)&&Math.abs(v)<1000?shuffle([-v,v*2,v+1,v-1,v+2,v-2,v*10,v+10,v-10]):shuffle([-v,v*10,v/10,v*2,v/2,v+1,v-1,v*1.5,v+2,v-2,v*100,v/100]);if(pct)cand.push(...shuffle([25,50,75,0,100]));const out=[];
+    for(const x of cand){if(!isFinite(x)||(pct&&(x<0||x>100))||close(x,v,0.02)||(frac(v)&&!frac(x))||((!maths||u)&&v>0&&x<=0))continue;const t=f(x);if(t!==good&&!out.includes(t))out.push(t);if(out.length===3)break}
     if(out.length<3)return null;
     const o={...ex,check:qcm([good,...out],good)};
     const lb=String(ck.fields[0].label||'').replace(/\s*=\s*$/,'');o.enonce=lb&&lb!=='Réponse'&&!/ex\./.test(lb)?`${enonce}\n${lb} = ?`:enonce;
